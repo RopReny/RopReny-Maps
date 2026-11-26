@@ -1,0 +1,80 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:ropreny_maps/app.dart';
+import 'package:ropreny_maps/core/router/app_router.dart';
+import 'package:ropreny_maps/data/db/database.dart';
+import 'package:ropreny_maps/data/providers.dart';
+import 'package:ropreny_maps/features/cuaca/cuaca_service.dart';
+import 'package:ropreny_maps/features/navigasi/sensor_providers.dart';
+import 'package:ropreny_maps/features/peta/map/peta_jalur_map.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'fakes.dart';
+
+/// Memuat semua font dari FontManifest agar teks & ikon tampil asli di test.
+Future<void> loadAppFonts() async {
+  final manifest = jsonDecode(await rootBundle.loadString('FontManifest.json')) as List<dynamic>;
+  for (final entry in manifest.cast<Map<String, dynamic>>()) {
+    final loader = FontLoader(entry['family'] as String);
+    for (final font in (entry['fonts'] as List).cast<Map<String, dynamic>>()) {
+      loader.addFont(rootBundle.load(font['asset'] as String));
+    }
+    await loader.load();
+  }
+}
+
+class AppUji {
+  AppUji(this.container, this.lokasi, this.db);
+
+  final ProviderContainer container;
+  final FakeLokasiService lokasi;
+  final AppDatabase db;
+
+  GoRouter get router => container.read(appRouterProvider);
+}
+
+/// Memasang aplikasi lengkap dengan sensor, peta, unduhan, cuaca, dan database tiruan.
+/// [jalurDipilih]: rencana Jalur Lembanna sudah dipilih (default), seperti pendaki yang sudah
+/// memilih jalur. Set `false` untuk menguji keadaan sebelum memilih jalur.
+Future<AppUji> pumpApp(
+  WidgetTester tester, {
+  bool onboardingSelesai = true,
+  String? lokasi,
+  bool jalurDipilih = true,
+}) async {
+  SharedPreferences.setMockInitialValues({
+    'onboarding_selesai': onboardingSelesai,
+    if (jalurDipilih) 'rencana': ['bawakaraeng', 'lembanna', 'lembanna'],
+  });
+  final prefs = await SharedPreferences.getInstance();
+  final gps = FakeLokasiService();
+  final db = databaseUji();
+  final container = ProviderContainer(
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+      databaseProvider.overrideWithValue(db),
+      lokasiServiceProvider.overrideWithValue(gps),
+      kompasServiceProvider.overrideWithValue(FakeKompasService()),
+      barometerServiceProvider.overrideWithValue(FakeBarometerService()),
+      petaOfflineServiceProvider.overrideWithValue(FakeOfflineService()),
+      httpClientProvider.overrideWithValue(httpUji()),
+      intervalCuacaProvider.overrideWithValue(null),
+      petaBuilderProvider.overrideWithValue(petaUji),
+    ],
+  );
+  addTearDown(() async {
+    container.dispose();
+    await db.close();
+  });
+  await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const RopRenyMapsApp()));
+  await tester.pump();
+  if (lokasi != null) {
+    container.read(appRouterProvider).go(lokasi);
+    await tester.pump();
+  }
+  return AppUji(container, gps, db);
+}

@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+
+<html lang="id"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100%;margin:0;padding:0;background-color:#f8f9fb;}body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"tertiary-container":"#00440d","tertiary-fixed":"#a3f69c","outline":"#74777f","primary-fixed":"#d5e3ff","on-surface-variant":"#43474e","on-surface":"#191c1e","on-secondary-fixed":"#311300","primary":"#022448","surface-container-highest":"#e0e3e5","on-error-container":"#93000a","surface-container-high":"#e6e8ea","surface-dim":"#d8dadc","on-primary-fixed":"#001c3b","secondary-fixed":"#ffdcc6","inverse-on-surface":"#eff1f3","on-primary-container":"#8aa4cf","on-error":"#ffffff","surface-container-low":"#f2f4f6","secondary-fixed-dim":"#ffb786","tertiary-fixed-dim":"#88d982","background":"#f8f9fb","surface":"#f8f9fb","primary-fixed-dim":"#adc8f5","inverse-primary":"#adc8f5","primary-container":"#1e3a5f","error":"#ba1a1a","surface-variant":"#e0e3e5","on-secondary":"#ffffff","secondary-container":"#fc820c","on-tertiary":"#ffffff","on-tertiary-container":"#65b563","on-background":"#191c1e","inverse-surface":"#2d3133","outline-variant":"#c4c6cf","secondary":"#964900","surface-container":"#eceef0","error-container":"#ffdad6","on-primary-fixed-variant":"#2d486d","on-primary":"#ffffff","surface-container-lowest":"#ffffff","surface-bright":"#f8f9fb","on-tertiary-fixed-variant":"#005312","tertiary":"#002b06","surface-tint":"#455f87","on-tertiary-fixed":"#002204","on-secondary-container":"#5e2c00","on-secondary-fixed-variant":"#723600"},borderRadius:{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},spacing:{"space-md":"1rem","gutter-desktop":"2rem","space-xs":"0.25rem","margin":"1rem","space-sm":"0.5rem","margin-tablet":"2rem","space-xl":"2.5rem","gutter":"1rem","margin-desktop":"3rem","gutter-tablet":"1.5rem","space-lg":"1.5rem"},fontFamily:{"body-lg":["Inter"],"label-md":["Inter"],"headline-sm":["Plus Jakarta Sans"],"headline-md":["Plus Jakarta Sans"],"headline-lg":["Plus Jakarta Sans"],"telemetry-lg":["Inter"],"display-lg-mobile":["Plus Jakarta Sans"],"body-md":["Inter"],"display-lg":["Plus Jakarta Sans"],"label-sm":["Inter"],"telemetry-md":["Inter"]},fontSize:{"body-lg":["16px",{"lineHeight":"24px","letterSpacing":"-0.011em","fontWeight":"400"}],"label-md":["12px",{"lineHeight":"16px","letterSpacing":"0.04em","fontWeight":"600"}],"headline-sm":["18px",{"lineHeight":"24px","letterSpacing":"-0.01em","fontWeight":"600"}],"headline-md":["24px",{"lineHeight":"32px","letterSpacing":"-0.015em","fontWeight":"700"}],"headline-lg":["30px",{"lineHeight":"38px","letterSpacing":"-0.02em","fontWeight":"700"}],"telemetry-lg":["28px",{"lineHeight":"32px","letterSpacing":"-0.02em","fontWeight":"700"}],"display-lg-mobile":["34px",{"lineHeight":"40px","letterSpacing":"-0.02em","fontWeight":"800"}],"body-md":["14px",{"lineHeight":"20px","letterSpacing":"-0.006em","fontWeight":"400"}],"display-lg":["44px",{"lineHeight":"52px","letterSpacing":"-0.03em","fontWeight":"800"}],"label-sm":["11px",{"lineHeight":"14px","letterSpacing":"0.05em","fontWeight":"600"}],"telemetry-md":["20px",{"lineHeight":"24px","letterSpacing":"-0.01em","fontWeight":"700"}]}}}};</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface text-on-surface antialiased flex flex-col min-h-screen"><header class="fixed top-0 w-full z-50 pt-safe bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(30,58,95,0.06)]"><div class="h-16 px-margin flex items-center justify-between gap-space-sm"><div class="flex items-center gap-space-sm min-w-0"><span class="material-symbols-outlined text-secondary-container text-[24px] flex-shrink-0">terrain</span><h1 class="font-headline-sm text-headline-sm text-primary tracking-tight truncate">Prakiraan Cuaca</h1></div><div class="flex items-center gap-space-xs flex-shrink-0"><div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-low"><span class="w-2 h-2 rounded-full bg-tertiary-container animate-pulse"></span><span class="font-label-sm text-label-sm text-tertiary-container uppercase tracking-wider font-bold">Offline Ready</span></div><div class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container"><span class="material-symbols-outlined text-primary-container text-[16px]">satellite_alt</span><span class="font-label-sm text-label-sm text-primary-container tabular-nums font-bold">14/16 SAT</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center flex-shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex-1 flex flex-col relative w-full pt-16 pb-24 bg-surface"><div class="flex flex-col w-full pb-6">
+<!-- Top Navigation & Offline Sync Status -->
+<div class="px-margin pt-space-sm pb-space-xs flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<a class="inline-flex items-center justify-center w-14 h-14 -ml-2 rounded-xl text-primary hover:bg-surface-container active:scale-95 transition-all" data-path="09-peta" href="#">
+<span class="material-symbols-outlined text-[28px]">arrow_back</span>
+</a>
+<div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container-high shadow-sm">
+<span class="w-2 h-2 rounded-full bg-tertiary-container animate-pulse"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium tracking-normal">Mode Offline • Cache Disimpan 6 Jam Lalu</span>
+</div>
+</div>
+<div>
+<h2 class="font-headline-lg text-headline-lg text-primary tracking-tight">15 Cuaca</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-0.5">Prakiraan cuaca tersimpan untuk antisipasi badai &amp; hipotermia</p>
+</div>
+</div>
+<div class="px-margin flex flex-col gap-space-md mt-space-sm">
+<!-- Current Mountain Weather Hero Card -->
+<div class="relative overflow-hidden rounded-xl bg-primary-container text-on-primary shadow-md p-space-md flex flex-col gap-space-md">
+<!-- Decorative Topographic Contour Vector (Ambient Alpine Feel) -->
+<svg class="absolute -right-8 -bottom-10 w-64 h-64 text-on-primary-container/10 pointer-events-none" fill="none" stroke="currentColor" stroke-width="1.5" viewbox="0 0 200 200">
+<path d="M10,140 C40,110 80,160 120,120 C160,80 170,130 200,90"></path>
+<path d="M0,110 C50,90 70,130 110,95 C150,60 160,105 200,65"></path>
+<path d="M20,70 C60,50 90,85 130,55 C170,25 180,60 210,30"></path>
+<circle cx="150" cy="50" r="18" stroke-dasharray="3 3"></circle>
+</svg>
+<div class="flex items-start justify-between relative z-10">
+<div>
+<div class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-container-lowest/15 backdrop-blur-md text-primary-fixed">
+<span class="material-symbols-outlined text-[14px]">landscape</span>
+<span class="font-label-sm text-label-sm uppercase tracking-wider font-semibold">Elevasi 2.300–2.830 mdpl</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-surface-container-lowest mt-1.5">Gunung Bawakaraeng</h3>
+</div>
+<div class="w-12 h-12 rounded-xl bg-surface-container-lowest/10 backdrop-blur-md flex items-center justify-center flex-shrink-0 text-primary-fixed">
+<span class="material-symbols-outlined text-[30px]">foggy</span>
+</div>
+</div>
+<!-- Main Temperature & Wind Chill -->
+<div class="flex items-end justify-between relative z-10 pt-1">
+<div class="flex items-baseline gap-2">
+<span class="font-display-lg-mobile text-display-lg-mobile font-black text-surface-container-lowest tabular-nums tracking-tight">14°C</span>
+<span class="font-body-md text-body-md text-primary-fixed font-medium">Kabut Tipis</span>
+</div>
+<div class="flex flex-col items-end">
+<span class="font-label-sm text-label-sm uppercase text-on-primary-container tracking-wider font-semibold">Sensasi Angin</span>
+<span class="font-headline-sm text-headline-sm text-secondary-fixed-dim tabular-nums font-bold">11°C</span>
+</div>
+</div>
+<!-- Secondary Telemetry Ticker -->
+<div class="grid grid-cols-3 gap-space-xs pt-space-xs relative z-10">
+<div class="bg-surface-container-lowest/10 rounded-lg p-2 flex flex-col">
+<div class="flex items-center gap-1 text-on-primary-container">
+<span class="material-symbols-outlined text-[14px]">air</span>
+<span class="font-label-sm text-label-sm uppercase font-semibold">Angin</span>
+</div>
+<span class="font-body-md text-body-md font-bold text-surface-container-lowest mt-1 tabular-nums truncate">18 km/j BD</span>
+</div>
+<div class="bg-surface-container-lowest/10 rounded-lg p-2 flex flex-col">
+<div class="flex items-center gap-1 text-on-primary-container">
+<span class="material-symbols-outlined text-[14px]">humidity_mid</span>
+<span class="font-label-sm text-label-sm uppercase font-semibold">Lembap</span>
+</div>
+<span class="font-body-md text-body-md font-bold text-surface-container-lowest mt-1 tabular-nums">88%</span>
+</div>
+<div class="bg-surface-container-lowest/10 rounded-lg p-2 flex flex-col">
+<div class="flex items-center gap-1 text-on-primary-container">
+<span class="material-symbols-outlined text-[14px]">wb_sunny</span>
+<span class="font-label-sm text-label-sm uppercase font-semibold">Indeks UV</span>
+</div>
+<span class="font-body-md text-body-md font-bold text-surface-container-lowest mt-1 truncate">Rendah (2)</span>
+</div>
+</div>
+</div>
+<!-- Summit Warning Box (Tactical Alert Style) -->
+<div class="rounded-xl bg-secondary-fixed text-on-secondary-fixed shadow-sm p-space-md flex gap-space-sm items-start relative overflow-hidden">
+<div class="w-10 h-10 rounded-lg bg-secondary-container text-on-secondary flex items-center justify-center flex-shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[24px]">warning</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center gap-1.5 mb-1">
+<span class="font-label-md text-label-md text-secondary uppercase tracking-wider font-bold">Peringatan Puncak Dini Hari</span>
+</div>
+<p class="font-body-md text-body-md text-on-secondary-fixed leading-snug">
+          Suhu diperkirakan turun hingga <strong class="font-bold">7°C</strong> disertai angin kencang <strong class="font-bold">32 km/j</strong>. Siapkan jaket windproof dan ganti pakaian basah sebelum Pos 8 untuk mencegah hipotermia.
+        </p>
+</div>
+</div>
+<!-- Hourly Offline Forecast Timeline -->
+<div class="flex flex-col gap-space-xs mt-1">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5 text-primary">
+<span class="material-symbols-outlined text-[20px]">schedule</span>
+<h4 class="font-headline-sm text-headline-sm font-bold">Prakiraan Per Jam</h4>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium">Tersimpan lokal</span>
+</div>
+<div class="flex gap-space-xs overflow-x-auto pb-2 pt-1 -mx-margin px-margin no-scrollbar">
+<!-- 12:00 -->
+<div class="flex flex-col items-center justify-between w-28 min-w-[112px] p-3 rounded-xl bg-surface-container-lowest shadow-sm flex-shrink-0 text-center gap-2">
+<span class="font-label-md text-label-md text-on-surface-variant font-semibold">12:00</span>
+<div class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined text-[22px]">cloud</span>
+</div>
+<div>
+<span class="font-telemetry-md text-telemetry-md text-primary font-bold tabular-nums block">16°C</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant truncate block max-w-full">Berawan</span>
+</div>
+</div>
+<!-- 14:00 -->
+<div class="flex flex-col items-center justify-between w-28 min-w-[112px] p-3 rounded-xl bg-surface-container-lowest shadow-sm flex-shrink-0 text-center gap-2">
+<span class="font-label-md text-label-md text-on-surface-variant font-semibold">14:00</span>
+<div class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined text-[22px]">rainy</span>
+</div>
+<div>
+<span class="font-telemetry-md text-telemetry-md text-primary font-bold tabular-nums block">14°C</span>
+<span class="font-label-sm text-label-sm text-error truncate block max-w-full font-medium">Hujan 40%</span>
+</div>
+</div>
+<!-- 16:00 -->
+<div class="flex flex-col items-center justify-between w-28 min-w-[112px] p-3 rounded-xl bg-surface-container-lowest shadow-sm flex-shrink-0 text-center gap-2">
+<span class="font-label-md text-label-md text-on-surface-variant font-semibold">16:00</span>
+<div class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[22px]">foggy</span>
+</div>
+<div>
+<span class="font-telemetry-md text-telemetry-md text-primary font-bold tabular-nums block">12°C</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant truncate block max-w-full">Kabut Tebal</span>
+</div>
+</div>
+<!-- 18:00 -->
+<div class="flex flex-col items-center justify-between w-28 min-w-[112px] p-3 rounded-xl bg-surface-container-lowest shadow-sm flex-shrink-0 text-center gap-2">
+<span class="font-label-md text-label-md text-on-surface-variant font-semibold">18:00</span>
+<div class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[22px]">air</span>
+</div>
+<div>
+<span class="font-telemetry-md text-telemetry-md text-primary font-bold tabular-nums block">10°C</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant truncate block max-w-full">Berangin</span>
+</div>
+</div>
+<!-- 21:00 -->
+<div class="flex flex-col items-center justify-between w-28 min-w-[112px] p-3 rounded-xl bg-surface-container-lowest shadow-sm flex-shrink-0 text-center gap-2">
+<span class="font-label-md text-label-md text-on-surface-variant font-semibold">21:00</span>
+<div class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[22px]">ac_unit</span>
+</div>
+<div>
+<span class="font-telemetry-md text-telemetry-md text-primary font-bold tabular-nums block">8°C</span>
+<span class="font-label-sm text-label-sm text-error font-medium truncate block max-w-full">Ekstrem Dingin</span>
+</div>
+</div>
+<!-- 04:00 Summit Push -->
+<div class="flex flex-col items-center justify-between w-32 min-w-[128px] p-3 rounded-xl bg-surface-container-high shadow-md flex-shrink-0 text-center gap-2 relative">
+<div class="absolute -top-2 px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary font-label-sm text-[10px] uppercase font-bold tracking-tight">
+            Summit Push
+          </div>
+<span class="font-label-md text-label-md text-primary font-bold mt-1">04:00</span>
+<div class="w-10 h-10 rounded-full bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]">storm</span>
+</div>
+<div>
+<span class="font-telemetry-md text-telemetry-md text-primary font-bold tabular-nums block">7°C</span>
+<span class="font-label-sm text-label-sm text-secondary font-bold block max-w-full truncate">Angin 32 km/j</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Weather by Mountain Zones (Vertical Bento Mosaic) -->
+<div class="flex flex-col gap-space-xs mt-1">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5 text-primary">
+<span class="material-symbols-outlined text-[20px]">altitude</span>
+<h4 class="font-headline-sm text-headline-sm font-bold">Cuaca Sesuai Zona Ketinggian</h4>
+</div>
+</div>
+<div class="grid grid-cols-1 gap-space-xs">
+<!-- Zone 1: Puncak Utama -->
+<div class="flex items-center justify-between p- space-md p-4 rounded-xl bg-surface-container-lowest shadow-sm hover:shadow transition-shadow">
+<div class="flex items-center gap-3">
+<div class="w-12 h-12 rounded-xl bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center flex-shrink-0">
+<span class="material-symbols-outlined text-[24px]">flag</span>
+</div>
+<div>
+<div class="flex items-center gap-1.5">
+<span class="font-headline-sm text-headline-sm text-primary font-bold">Puncak Utama</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-sm text-[10px] font-semibold">Zona 3</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant mt-0.5">2.830 mdpl • Angin Dingin</p>
+</div>
+</div>
+<div class="text-right">
+<span class="font-telemetry-lg text-telemetry-lg text-primary tabular-nums font-bold">9°C</span>
+<span class="font-label-sm text-label-sm text-secondary block font-semibold">Waspada</span>
+</div>
+</div>
+<!-- Zone 2: Pos 5 -->
+<div class="flex items-center justify-between p-space-md p-4 rounded-xl bg-surface-container-lowest shadow-sm hover:shadow transition-shadow">
+<div class="flex items-center gap-3">
+<div class="w-12 h-12 rounded-xl bg-primary-fixed text-on-primary-fixed flex items-center justify-center flex-shrink-0">
+<span class="material-symbols-outlined text-[24px]">cabin</span>
+</div>
+<div>
+<div class="flex items-center gap-1.5">
+<span class="font-headline-sm text-headline-sm text-primary font-bold">Pos 5</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-sm text-[10px] font-semibold">Camp Area</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant mt-0.5">2.410 mdpl • Kabut Lembab</p>
+</div>
+</div>
+<div class="text-right">
+<span class="font-telemetry-lg text-telemetry-lg text-primary tabular-nums font-bold">13°C</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant block font-medium">Stabil</span>
+</div>
+</div>
+<!-- Zone 3: Basecamp -->
+<div class="flex items-center justify-between p-space-md p-4 rounded-xl bg-surface-container-lowest shadow-sm hover:shadow transition-shadow">
+<div class="flex items-center gap-3">
+<div class="w-12 h-12 rounded-xl bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center flex-shrink-0">
+<span class="material-symbols-outlined text-[24px]">home</span>
+</div>
+<div>
+<div class="flex items-center gap-1.5">
+<span class="font-headline-sm text-headline-sm text-primary font-bold">Basecamp Lembanna</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-sm text-[10px] font-semibold">Awal Jalur</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant mt-0.5">1.450 mdpl • Cerah Berawan</p>
+</div>
+</div>
+<div class="text-right">
+<span class="font-telemetry-lg text-telemetry-lg text-primary tabular-nums font-bold">21°C</span>
+<span class="font-label-sm text-label-sm text-tertiary-container block font-bold">Ideal</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Mountain Trail Photo Context Card -->
+<div class="rounded-xl overflow-hidden bg-surface-container-low shadow-sm flex flex-col">
+<div class="relative w-full h-36 bg-cover bg-center" data-alt="Dense atmospheric mist and morning clouds rolling over the ridge of Mount Bawakaraeng Sulawesi Indonesia, deep alpine evergreen pine trees silhouettes, cool blue and soft orange outdoor technical palette, documentary mountaineering photography." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBXXFK21yyMv_vp_XPTRXbHgT6cjD866YSzXu1IXWEd5KG9tq3pctkcsUUsV-DwWFHgM8yTytQ2FzpdG7J-1NDtGn5dU1kAEQYvKZW4L9bCZjSbWcq3GNr2Zm94lTzz5sFVkP4htVEcdaKu14vH0RRxy1PomnB1lO_lf5BExoTk16avEgAjlnxXmzD3oa7eFkkgd9ST4fmNWOinLdRfIc09kpg7Y30VaaLElmcx7Is')">
+<div class="absolute inset-0 bg-gradient-to-t from-primary/80 via-transparent to-transparent flex items-end p-3">
+<span class="font-label-md text-label-md text-surface-container-lowest font-medium flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">visibility</span> Kondisi Jalur: Jarak pandang menurun di atas Pos 7
+          </span>
+</div>
+</div>
+<div class="p-3 flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Update satelit offline: Sensor barometer lokal sinkron</span>
+<span class="font-label-sm text-label-sm text-primary font-bold uppercase tracking-wider">1013 hPa</span>
+</div>
+</div>
+<!-- Primary Action Button: Glove Accessible 56px Target -->
+<div class="pt-2">
+<a class="w-full h-14 min-h-[56px] rounded-xl bg-primary text-on-primary flex items-center justify-center gap-2 shadow-md hover:bg-primary-container active:scale-[0.98] transition-all" data-path="09-peta" href="#">
+<span class="material-symbols-outlined text-[22px]">navigation</span>
+<span class="font-headline-sm text-headline-sm font-bold tracking-tight">Kembali ke Navigasi Peta</span>
+</a>
+</div>
+</div>
+</div>
+<script>
+  // Ensure the bottom tab bar displays the "Cuaca" tab in the active state
+  document.addEventListener("DOMContentLoaded", function() {
+    const navLinks = document.querySelectorAll("nav a");
+    navLinks.forEach(link => {
+      const path = link.getAttribute("data-path");
+      if (path === "prakiraan-cuaca" || path === "15-cuaca" || link.innerText.includes("Cuaca")) {
+        link.classList.remove("text-on-surface-variant");
+        link.classList.add("text-secondary-container", "font-semibold");
+      }
+    });
+  });
+</script></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface-container-lowest/95 backdrop-blur-xl shadow-[0_-2px_12px_rgba(30,58,95,0.06)]" data-active-classes="text-secondary-container font-semibold"><div class="flex items-center justify-around h-16 px-space-xs max-w-lg mx-auto"><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[56px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="peta-navigasi" href="#"><span class="material-symbols-outlined text-[24px]">map</span><span class="font-label-sm text-label-sm mt-0.5">Peta</span></a><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[56px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="jalur-pendakian" href="#"><span class="material-symbols-outlined text-[24px]">conversion_path</span><span class="font-label-sm text-label-sm mt-0.5">Jalur</span></a><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[56px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="kompas-altimeter" href="#"><span class="material-symbols-outlined text-[24px]">explore</span><span class="font-label-sm text-label-sm mt-0.5">Kompas</span></a><a aria-current="page" class="flex flex-col items-center justify-center min-w-[56px] min-h-[56px] transition-colors text-secondary-container font-semibold" data-path="prakiraan-cuaca" href="#"><span class="material-symbols-outlined text-[24px]">partly_cloudy_day</span><span class="font-label-sm text-label-sm mt-0.5">Cuaca</span></a><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[56px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="profil-pendaki" href="#"><span class="material-symbols-outlined text-[24px]">account_circle</span><span class="font-label-sm text-label-sm mt-0.5">Saya</span></a></div></nav></body></html>

@@ -1,0 +1,331 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ropreny_maps/core/geo/geo.dart';
+import 'package:ropreny_maps/core/router/routes.dart';
+import 'package:ropreny_maps/core/sensors/sensor_services.dart';
+import 'package:ropreny_maps/data/db/database.dart';
+import 'package:ropreny_maps/data/katalog/katalog.dart';
+import 'package:ropreny_maps/features/cuaca/screens/cuaca_screen.dart';
+import 'package:ropreny_maps/features/darurat/screens/darurat_screen.dart';
+import 'package:ropreny_maps/features/gunung/screens/detail_gunung_screen.dart';
+import 'package:ropreny_maps/features/gunung/screens/pilih_gunung_screen.dart';
+import 'package:ropreny_maps/features/jalur/screens/bandingkan_jalur_screen.dart';
+import 'package:ropreny_maps/features/jalur/screens/detail_jalur_screen.dart';
+import 'package:ropreny_maps/features/jalur/screens/jalur_screen.dart';
+import 'package:ropreny_maps/features/jalur/screens/rencana_pendakian_screen.dart';
+import 'package:ropreny_maps/features/kompas/screens/kompas_screen.dart';
+import 'package:ropreny_maps/features/navigasi/rekaman_notifier.dart';
+import 'package:ropreny_maps/features/onboarding/screens/izin_lokasi_screen.dart';
+import 'package:ropreny_maps/features/onboarding/screens/onboarding_screen.dart';
+import 'package:ropreny_maps/features/pendakian/screens/ringkasan_screen.dart';
+import 'package:ropreny_maps/features/peta/peta_state.dart';
+import 'package:ropreny_maps/features/kompas/widgets/compass_dial.dart';
+import 'package:ropreny_maps/features/peta/screens/peta_layar_penuh_screen.dart';
+import 'package:ropreny_maps/features/peta/screens/peta_navigasi_screen.dart';
+import 'package:ropreny_maps/features/peta/screens/peta_peringatan_screen.dart';
+import 'package:ropreny_maps/features/profil/screens/pengaturan_screen.dart';
+import 'package:ropreny_maps/features/profil/screens/saya_screen.dart';
+
+import 'helpers/fakes.dart';
+import 'helpers/test_app.dart';
+
+void main() {
+  setUpAll(loadAppFonts);
+
+  setUp(() {
+    final binding = TestWidgetsFlutterBinding.ensureInitialized();
+    binding.platformDispatcher.views.first
+      ..physicalSize = const Size(412, 915) * 2.625
+      ..devicePixelRatio = 2.625;
+  });
+
+  testWidgets('Alur 1: onboarding 01 → 02 → 03 (izin) → 04', (tester) async {
+    await pumpApp(tester, onboardingSelesai: false);
+    expect(find.byType(OnboardingScreen), findsOneWidget);
+    expect(find.text('Navigasi Tanpa Sinyal'), findsOneWidget);
+
+    await tester.tap(find.text('Lanjut'));
+    await tester.pumpAndSettle();
+    expect(find.text('Unduh Peta Sebelum Berangkat'), findsOneWidget);
+
+    await tester.tap(find.text('Lanjut'));
+    await tester.pumpAndSettle();
+    expect(find.byType(IzinLokasiScreen), findsOneWidget);
+
+    await tester.tap(find.text('Izinkan Lokasi'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PilihGunungScreen), findsOneWidget);
+  });
+
+  testWidgets('"Lewati" di 01 langsung ke 04', (tester) async {
+    await pumpApp(tester, onboardingSelesai: false);
+    await tester.tap(find.text('Lewati'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PilihGunungScreen), findsOneWidget);
+  });
+
+  testWidgets('Alur 2: 04 → 05 → 06/07/08 → 09', (tester) async {
+    final app = await pumpApp(tester, jalurDipilih: false);
+    expect(find.byType(PilihGunungScreen), findsOneWidget);
+
+    await tapSetelahScroll(tester, find.text('Gunung Bawakaraeng'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DetailGunungScreen), findsOneWidget);
+
+    await tapSetelahScroll(tester, find.text('Lihat & Pilih Jalur Lembanna'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DetailJalurScreen), findsOneWidget);
+
+    app.router.go(Routes.bandingkanJalur('bawakaraeng'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BandingkanJalurScreen), findsOneWidget);
+    await tester.tap(find.text('Pilih B'));
+    await tester.pumpAndSettle();
+    expect(find.text('Detail Jalur Tassoso'), findsOneWidget);
+
+    app.router.go(Routes.rencanaPendakian('bawakaraeng'));
+    await tester.pumpAndSettle();
+    expect(find.byType(RencanaPendakianScreen), findsOneWidget);
+    expect(find.text('Perhatian: Finish di Basecamp Berbeda!'), findsOneWidget);
+
+    await tester.tap(find.text('Simpan & Mulai Navigasi'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PetaNavigasiScreen), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
+  });
+
+  testWidgets('Bottom navigation berpindah tab (09 → 13 → 15 → 18 → 14)', (tester) async {
+    await pumpApp(tester, lokasi: Routes.peta);
+    await tester.pumpAndSettle();
+    expect(find.byType(PetaNavigasiScreen), findsOneWidget);
+    for (final (tab, layar) in [
+      ('Kompas', KompasScreen),
+      ('Cuaca', CuacaScreen),
+      ('Saya', SayaScreen),
+      ('Jalur', JalurScreen),
+      ('Peta', PetaNavigasiScreen),
+    ]) {
+      await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)));
+      await tester.pumpAndSettle();
+      expect(find.byType(layar), findsOneWidget, reason: 'tab $tab');
+    }
+  });
+
+  testWidgets('09 memakai GPS: pos berikutnya & ETA dihitung dari posisi', (tester) async {
+    await pumpApp(tester, lokasi: Routes.peta);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('GPS Akurat'), findsOneWidget);
+    expect(find.text('Menuju Pos 3 Simpang Lembah Ramma'), findsOneWidget);
+    expect(find.text('Estimasi Tiba'), findsOneWidget);
+  });
+
+  testWidgets('Alur 3: 09 → 10 (Terapkan) dan 11 (Simpan Titik ke database)', (tester) async {
+    final app = await pumpApp(tester, lokasi: Routes.peta);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Jenis peta'));
+    await tester.pumpAndSettle();
+    expect(find.text('Jenis & Lapisan Peta'), findsOneWidget);
+    await tester.tap(find.text('Jalur Alternatif'));
+    await tester.tap(find.text('Terapkan Tampilan'));
+    await tester.pumpAndSettle();
+    expect(app.container.read(lapisanPetaProvider).jalurAlternatif, isFalse);
+
+    await tapSetelahScroll(tester, find.byTooltip('Tandai titik'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tandai Titik Pos (Waypoint)'), findsOneWidget);
+    await tester.tap(find.text('Simpan Titik'));
+    await tester.pumpAndSettle();
+    expect(find.text('Titik tersimpan'), findsOneWidget);
+    final tersimpan = await tester.runAsync(() => app.db.semuaWaypoint().first);
+    expect(tersimpan, hasLength(1));
+    expect(tersimpan!.single.lat, posisiUji.lat);
+  });
+
+  testWidgets('Alur 3: simulasi peringatan → Arahkan Kembali → 09', (tester) async {
+    await pumpApp(tester, lokasi: Routes.peta);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Simulasi: Lihat Peringatan Percabangan'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PetaPeringatanScreen), findsOneWidget);
+    expect(find.text('Kamu Masuk Jalur Tassoso (B)'), findsOneWidget);
+
+    await tapSetelahScroll(tester, find.text('Arahkan Kembali ke Jalur A (Lembanna)'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PetaNavigasiScreen), findsOneWidget);
+  });
+
+  testWidgets('Rekam jejak nyata: mulai → titik GPS → selesai → ringkasan → riwayat', (tester) async {
+    final app = await pumpApp(tester, lokasi: Routes.peta);
+    await tester.pumpAndSettle();
+
+    await tapSetelahScroll(tester, find.text('Mulai Rekam'));
+    await tester.pumpAndSettle();
+    expect(app.container.read(rekamanProvider).status, StatusRekam.merekam);
+
+    // Berjalan ±220 m menjauhi persimpangan Pos 3 dalam 4 menit.
+    final awal = DateTime.now();
+    for (var i = 0; i < 5; i++) {
+      app.lokasi.kirim(
+        PosisiGps(
+          titik: LatLon(posisiUji.lat + i * 0.0005, posisiUji.lon - i * 0.0001),
+          akurasi: 5,
+          waktu: awal.add(Duration(minutes: i)),
+          elevasi: 2150.0 + i * 10,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    expect(app.container.read(rekamanProvider).jarakM, greaterThan(200));
+
+    await tester.ensureVisible(find.text('MEREKAM JALUR'));
+    await tester.longPress(find.text('MEREKAM JALUR'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pumpAndSettle();
+    expect(find.byType(RingkasanScreen), findsOneWidget);
+    expect(find.text('Gunung Bawakaraeng'), findsOneWidget);
+
+    await tapSetelahScroll(tester, find.text('Selesai · Lihat Riwayat'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SayaScreen), findsOneWidget);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pumpAndSettle();
+    expect(find.text('1 Pendakian'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Pengaturan'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PengaturanScreen), findsOneWidget);
+    await tester.tap(find.text('Simpan Pengaturan'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SayaScreen), findsOneWidget);
+  });
+
+  testWidgets('Peringatan keluar jalur terpicu di jalur terverifikasi (GPX)', (tester) async {
+    final app = await pumpApp(tester, lokasi: Routes.peta);
+    // Jalur A diverifikasi dengan GPX (memakai geometri yang sama).
+    final garis = Katalog.jalur.first.geometri.map((p) => '${p.lat},${p.lon},').join(';');
+    await tester.runAsync(
+      () => app.db.simpanJalurImpor(
+        JalurImporCompanion.insert(jalurId: 'lembanna', nama: 'Survei', titik: garis, dibuat: DateTime.now()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tapSetelahScroll(tester, find.text('Mulai Rekam'));
+    await tester.pumpAndSettle();
+
+    // 3 titik berturut-turut ±110 m di timur jalur.
+    final awal = DateTime.now();
+    for (var i = 0; i < 4; i++) {
+      app.lokasi.kirim(
+        PosisiGps(
+          titik: LatLon(posisiUji.lat, posisiUji.lon + (i == 0 ? 0 : 0.001)),
+          akurasi: 4,
+          waktu: awal.add(Duration(minutes: i)),
+          elevasi: 2150,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.pumpAndSettle();
+    expect(find.byType(PetaPeringatanScreen), findsOneWidget);
+    expect(find.text('KELUAR JALUR'), findsOneWidget);
+    expect(app.container.read(rekamanProvider).jumlahPeringatan, 1);
+  });
+
+  testWidgets('16 Darurat menampilkan koordinat GPS asli', (tester) async {
+    await pumpApp(tester, lokasi: Routes.darurat);
+    await tester.pumpAndSettle();
+    expect(find.byType(DaruratScreen), findsOneWidget);
+    expect(find.text(Geo.dmsLengkap(posisiUji)), findsOneWidget);
+  });
+
+  testWidgets('15 Cuaca memuat prakiraan & menyimpannya', (tester) async {
+    await pumpApp(tester, lokasi: Routes.cuaca);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pumpAndSettle();
+    expect(find.text('Gunung Bawakaraeng'), findsOneWidget);
+    expect(find.text('11°C'), findsWidgets);
+  });
+
+  testWidgets('Unduhan paket berpindah ke "Sudah Diunduh" saat selesai', (tester) async {
+    await pumpApp(tester);
+    await tapSetelahScroll(tester, find.text('Unduh (± 11 MB)'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pumpAndSettle();
+    expect(find.text('Unduh (± 11 MB)'), findsNothing);
+    expect(find.text('Siap offline (7 MB)'), findsOneWidget);
+  });
+
+  test('Jumlah jalur di katalog sesuai data jalur yang benar-benar ada', () {
+    for (final g in Katalog.gunung) {
+      final ada = Katalog.jalur.where((j) => j.gunungId == g.id).length;
+      expect(g.jumlahJalur, ada, reason: g.nama);
+    }
+  });
+
+  testWidgets('Gunung tanpa data jalur: tidak ada jalur untuk dipilih & dijelaskan', (tester) async {
+    await pumpApp(tester, lokasi: Routes.detailGunung('rinjani'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Jalur gunung ini belum dipetakan'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Jalur gunung ini belum dipetakan'), findsOneWidget);
+    expect(find.textContaining('Lihat & Pilih Jalur'), findsNothing);
+  });
+
+  testWidgets('Darurat tidak mengklaim transmisi otomatis', (tester) async {
+    await pumpApp(tester, lokasi: Routes.darurat);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('TRANSMISI'), findsNothing);
+    expect(find.text('KOORDINAT SIAP DIBAGIKAN'), findsOneWidget);
+  });
+
+  testWidgets('Tanpa jalur dipilih: peta & tab Jalur meminta memilih jalur, rekam diblokir', (tester) async {
+    await pumpApp(tester, lokasi: Routes.peta, jalurDipilih: false);
+    await tester.pumpAndSettle();
+    expect(find.text('Belum memilih jalur'), findsOneWidget);
+    await tapSetelahScroll(tester, find.text('Mulai Rekam'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pilih gunung & jalur dulu sebelum merekam.'), findsOneWidget);
+
+    await tester.tap(find.text('Jalur').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Belum ada jalur dipilih'), findsOneWidget);
+  });
+
+  testWidgets('Detail Gunung tidak punya tombol Mulai Navigasi; jalur dipilih dari Detail Jalur', (tester) async {
+    final app = await pumpApp(tester, lokasi: Routes.detailGunung('bawakaraeng'), jalurDipilih: false);
+    await tester.pumpAndSettle();
+    expect(find.text('Mulai Navigasi Gunung'), findsNothing);
+    await tapSetelahScroll(tester, find.text('Lihat & Pilih Jalur Lembanna'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pilih Jalur Ini'));
+    await tester.pumpAndSettle();
+    expect(app.router.routeInformationProvider.value.uri.path, Routes.peta);
+    expect(find.text('Belum memilih jalur'), findsNothing);
+  });
+
+  testWidgets('Peta layar penuh menampilkan kompas & bisa ditutup', (tester) async {
+    await pumpApp(tester, lokasi: Routes.peta);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Layar penuh'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PetaLayarPenuhScreen), findsOneWidget);
+    expect(find.byType(MiniCompass), findsOneWidget);
+    await tester.tap(find.byTooltip('Keluar layar penuh'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PetaLayarPenuhScreen), findsNothing);
+  });
+}
+
+/// Menggulir daftar utama sampai [target] terlihat, lalu mengetuknya.
+Future<void> tapSetelahScroll(WidgetTester tester, Finder target) async {
+  await tester.scrollUntilVisible(target, 300, scrollable: find.byType(Scrollable).first);
+  await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
+  await tester.tap(target);
+}

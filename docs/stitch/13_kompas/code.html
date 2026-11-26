@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+
+<html lang="id"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100%;margin:0;padding:0;background-color:#f8f9fb;}body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"tertiary-container":"#00440d","tertiary-fixed":"#a3f69c","outline":"#74777f","primary-fixed":"#d5e3ff","on-surface-variant":"#43474e","on-surface":"#191c1e","on-secondary-fixed":"#311300","primary":"#022448","surface-container-highest":"#e0e3e5","on-error-container":"#93000a","surface-container-high":"#e6e8ea","surface-dim":"#d8dadc","on-primary-fixed":"#001c3b","secondary-fixed":"#ffdcc6","inverse-on-surface":"#eff1f3","on-primary-container":"#8aa4cf","on-error":"#ffffff","surface-container-low":"#f2f4f6","secondary-fixed-dim":"#ffb786","tertiary-fixed-dim":"#88d982","background":"#f8f9fb","surface":"#f8f9fb","primary-fixed-dim":"#adc8f5","inverse-primary":"#adc8f5","primary-container":"#1e3a5f","error":"#ba1a1a","surface-variant":"#e0e3e5","on-secondary":"#ffffff","secondary-container":"#fc820c","on-tertiary":"#ffffff","on-tertiary-container":"#65b563","on-background":"#191c1e","inverse-surface":"#2d3133","outline-variant":"#c4c6cf","secondary":"#964900","surface-container":"#eceef0","error-container":"#ffdad6","on-primary-fixed-variant":"#2d486d","on-primary":"#ffffff","surface-container-lowest":"#ffffff","surface-bright":"#f8f9fb","on-tertiary-fixed-variant":"#005312","tertiary":"#002b06","surface-tint":"#455f87","on-tertiary-fixed":"#002204","on-secondary-container":"#5e2c00","on-secondary-fixed-variant":"#723600"},borderRadius:{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},spacing:{"space-md":"1rem","gutter-desktop":"2rem","space-xs":"0.25rem","margin":"1rem","space-sm":"0.5rem","margin-tablet":"2rem","space-xl":"2.5rem","gutter":"1rem","margin-desktop":"3rem","gutter-tablet":"1.5rem","space-lg":"1.5rem"},fontFamily:{"body-lg":["Inter"],"label-md":["Inter"],"headline-sm":["Plus Jakarta Sans"],"headline-md":["Plus Jakarta Sans"],"headline-lg":["Plus Jakarta Sans"],"telemetry-lg":["Inter"],"display-lg-mobile":["Plus Jakarta Sans"],"body-md":["Inter"],"display-lg":["Plus Jakarta Sans"],"label-sm":["Inter"],"telemetry-md":["Inter"]},fontSize:{"body-lg":["16px",{"lineHeight":"24px","letterSpacing":"-0.011em","fontWeight":"400"}],"label-md":["12px",{"lineHeight":"16px","letterSpacing":"0.04em","fontWeight":"600"}],"headline-sm":["18px",{"lineHeight":"24px","letterSpacing":"-0.01em","fontWeight":"600"}],"headline-md":["24px",{"lineHeight":"32px","letterSpacing":"-0.015em","fontWeight":"700"}],"headline-lg":["30px",{"lineHeight":"38px","letterSpacing":"-0.02em","fontWeight":"700"}],"telemetry-lg":["28px",{"lineHeight":"32px","letterSpacing":"-0.02em","fontWeight":"700"}],"display-lg-mobile":["34px",{"lineHeight":"40px","letterSpacing":"-0.02em","fontWeight":"800"}],"body-md":["14px",{"lineHeight":"20px","letterSpacing":"-0.006em","fontWeight":"400"}],"display-lg":["44px",{"lineHeight":"52px","letterSpacing":"-0.03em","fontWeight":"800"}],"label-sm":["11px",{"lineHeight":"14px","letterSpacing":"0.05em","fontWeight":"600"}],"telemetry-md":["20px",{"lineHeight":"24px","letterSpacing":"-0.01em","fontWeight":"700"}]}}}};</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface text-on-surface antialiased flex flex-col min-h-screen"><header class="fixed top-0 w-full z-50 pt-safe bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(30,58,95,0.06)]"><div class="h-16 px-margin flex items-center justify-between gap-space-sm"><div class="flex items-center gap-space-sm min-w-0"><span class="material-symbols-outlined text-secondary-container text-[24px] flex-shrink-0">terrain</span><h1 class="font-headline-sm text-headline-sm text-primary tracking-tight truncate">Kompas Altimeter</h1></div><div class="flex items-center gap-space-xs flex-shrink-0"><div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-low"><span class="w-2 h-2 rounded-full bg-tertiary-container animate-pulse"></span><span class="font-label-sm text-label-sm text-tertiary-container uppercase tracking-wider font-bold">Offline Ready</span></div><div class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container"><span class="material-symbols-outlined text-primary-container text-[16px]">satellite_alt</span><span class="font-label-sm text-label-sm text-primary-container tabular-nums font-bold">14/16 SAT</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center flex-shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex-1 flex flex-col relative w-full pt-16 pb-24 bg-surface"><div class="flex flex-col w-full px-margin pb-space-lg gap-space-md">
+<!-- Top Action & Calibration Status Bar -->
+<div class="flex items-center justify-between pt-space-xs">
+<a class="flex items-center justify-center w-14 h-14 rounded-xl bg-surface-container hover:bg-surface-container-high transition-colors active:scale-95 text-primary" data-path="peta-navigasi" href="#">
+<span class="material-symbols-outlined text-[24px]">arrow_back</span>
+</a>
+<div class="flex flex-col items-end">
+<div class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed">
+<span class="w-2 h-2 rounded-full bg-tertiary-container animate-ping"></span>
+<span class="font-label-sm text-label-sm font-bold tracking-wide">AKURAT • 100% KALIBRASI</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant mt-1">Sensorik Triaksial Magnetometer</span>
+</div>
+</div>
+<!-- Giant Interactive Compass Rose Stage -->
+<div class="relative flex flex-col items-center justify-center w-full py-space-sm">
+<!-- Active Target Bearing Pill -->
+<div class="flex items-center gap-2 px-4 py-2 rounded-full bg-secondary-fixed text-on-secondary-fixed shadow-sm mb-3">
+<span class="material-symbols-outlined text-secondary text-[18px]">near_me</span>
+<span class="font-label-md text-label-md tracking-tight font-bold">Target: Pos 3 Pondok Pemuda (328° • 1,2 km)</span>
+</div>
+<!-- Outer Compass Housing with Elevation Ring -->
+<div class="relative w-72 h-72 sm:w-80 sm:h-80 rounded-full bg-surface-container-low shadow-xl flex items-center justify-center overflow-hidden select-none">
+<!-- Topographic Ring Watermark SVG -->
+<svg class="absolute inset-0 w-full h-full opacity-20 text-on-surface-variant" fill="none" viewbox="0 0 320 320">
+<circle cx="160" cy="160" r="150" stroke="currentColor" stroke-dasharray="2 4" stroke-width="1"></circle>
+<circle cx="160" cy="160" r="132" stroke="currentColor" stroke-width="1"></circle>
+<circle cx="160" cy="160" r="115" stroke="currentColor" stroke-dasharray="4 6" stroke-width="1"></circle>
+<circle cx="160" cy="160" r="95" stroke="currentColor" stroke-width="0.5"></circle>
+</svg>
+<!-- Target Heading Pointer (Bearing line toward 328 deg) -->
+<div class="absolute inset-0 flex items-center justify-center pointer-events-none transition-transform duration-500" id="target-bearing" style="transform: rotate(328deg);">
+<div class="w-1.5 h-14 bg-secondary-container rounded-full -translate-y-28 shadow-md"></div>
+<div class="absolute -top-1 font-label-sm text-label-sm text-secondary-container font-black">POS 3</div>
+</div>
+<!-- Rotating Dial Container -->
+<div class="relative w-64 h-64 sm:w-72 sm:h-72 rounded-full bg-surface-container-lowest shadow-sm flex items-center justify-center transition-transform duration-300 ease-out" id="compass-rose" style="transform: rotate(-312deg);">
+<!-- Degree Tick Ring (SVG) -->
+<svg class="absolute inset-0 w-full h-full text-on-surface-variant" viewbox="0 0 280 280">
+<!-- Major Cardinal Cross Lines -->
+<line stroke="currentColor" stroke-width="2.5" x1="140" x2="140" y1="12" y2="28"></line>
+<line stroke="currentColor" stroke-width="2.5" x1="140" x2="140" y1="252" y2="268"></line>
+<line stroke="currentColor" stroke-width="2.5" x1="12" x2="28" y1="140" y2="140"></line>
+<line stroke="currentColor" stroke-width="2.5" x1="252" x2="268" y1="140" y2="140"></line>
+<!-- Intercardinal Marks -->
+<line stroke="currentColor" stroke-width="1.5" x1="49.5" x2="60.8" y1="49.5" y2="60.8"></line>
+<line stroke="currentColor" stroke-width="1.5" x1="230.5" x2="219.2" y1="49.5" y2="60.8"></line>
+<line stroke="currentColor" stroke-width="1.5" x1="49.5" x2="60.8" y1="230.5" y2="219.2"></line>
+<line stroke="currentColor" stroke-width="1.5" x1="230.5" x2="219.2" y1="230.5" y2="219.2"></line>
+</svg>
+<!-- Cardinal Labels (Indonesian Standard) -->
+<!-- UTARA -->
+<div class="absolute top-2 flex flex-col items-center">
+<span class="font-headline-sm text-headline-sm text-error font-extrabold tracking-widest">U</span>
+<span class="font-label-sm text-[9px] text-error font-bold -mt-1">0°</span>
+</div>
+<!-- TIMUR LAUT -->
+<div class="absolute top-7 right-7">
+<span class="font-label-md text-label-md text-on-surface-variant font-bold">TL</span>
+</div>
+<!-- TIMUR -->
+<div class="absolute right-2 flex flex-col items-center">
+<span class="font-headline-sm text-headline-sm text-primary font-bold">T</span>
+<span class="font-label-sm text-[9px] text-on-surface-variant -mt-1">90°</span>
+</div>
+<!-- TENGGARA -->
+<div class="absolute bottom-7 right-7">
+<span class="font-label-md text-label-md text-on-surface-variant font-bold">TG</span>
+</div>
+<!-- SELATAN -->
+<div class="absolute bottom-2 flex flex-col items-center">
+<span class="font-headline-sm text-headline-sm text-primary font-bold">S</span>
+<span class="font-label-sm text-[9px] text-on-surface-variant -mt-1">180°</span>
+</div>
+<!-- BARAT DAYA -->
+<div class="absolute bottom-7 left-7">
+<span class="font-label-md text-label-md text-on-surface-variant font-bold">BD</span>
+</div>
+<!-- BARAT -->
+<div class="absolute left-2 flex flex-col items-center">
+<span class="font-headline-sm text-headline-sm text-primary font-bold">B</span>
+<span class="font-label-sm text-[9px] text-on-surface-variant -mt-1">270°</span>
+</div>
+<!-- BARAT LAUT -->
+<div class="absolute top-7 left-7">
+<span class="font-label-md text-label-md text-on-surface-variant font-bold">BL</span>
+</div>
+<!-- Classic High-Contrast Compass Needle Piercing Hub -->
+<div class="relative w-10 h-44 flex flex-col items-center justify-between pointer-events-none">
+<!-- North Tip (Safety Red / High Visibility) -->
+<div class="w-0 h-0 border-x-[14px] border-x-transparent border-b-[88px] border-b-error flex items-center justify-center relative">
+<span class="absolute top-7 font-label-md text-label-md font-black text-on-error tracking-tight">U</span>
+</div>
+<!-- South Tip (Tactical Dark Slate) -->
+<div class="w-0 h-0 border-x-[14px] border-x-transparent border-t-[88px] border-t-primary-container flex items-center justify-center relative">
+<span class="absolute bottom-7 font-label-md text-label-md font-black text-on-primary tracking-tight">S</span>
+</div>
+<!-- Center Bearing Pivot Hub -->
+<div class="absolute inset-0 m-auto w-7 h-7 rounded-full bg-surface-container-lowest shadow-md flex items-center justify-center">
+<div class="w-3.5 h-3.5 rounded-full bg-primary"></div>
+</div>
+</div>
+</div>
+<!-- Static Top Reticle Lens Index (Device Aim Point) -->
+<div class="absolute top-0 w-full flex flex-col items-center pointer-events-none">
+<div class="w-3 h-3 bg-secondary-container rotate-45 -translate-y-1.5 shadow-sm"></div>
+<div class="w-0.5 h-4 bg-secondary-container"></div>
+</div>
+</div>
+<!-- Active Numerical Readout -->
+<div class="flex flex-col items-center mt-3">
+<div class="flex items-baseline gap-1">
+<span class="font-display-lg-mobile text-display-lg-mobile text-primary font-black tabular-nums tracking-tighter" id="heading-degrees">312°</span>
+<span class="font-headline-sm text-headline-sm text-secondary-container font-extrabold uppercase">Barat Laut (BL)</span>
+</div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Azimut Relatif Gunung Lompobattang Ridge</p>
+</div>
+</div>
+<!-- Quick Toggle Actions Bar (Heading Lock & Recalibrate) -->
+<div class="grid grid-cols-2 gap-space-sm">
+<button class="flex items-center justify-center gap-2 h-14 px-3 rounded-xl bg-primary text-on-primary font-headline-sm text-[14px] font-semibold active:scale-[0.98] transition-transform" id="lock-btn">
+<span class="material-symbols-outlined text-[20px]" id="lock-icon">lock_open</span>
+<span id="lock-label">Kunci Azimut</span>
+</button>
+<button class="flex items-center justify-center gap-2 h-14 px-3 rounded-xl bg-surface-container text-on-surface font-headline-sm text-[14px] font-semibold active:scale-[0.98] transition-transform" id="calib-btn">
+<span class="material-symbols-outlined text-[20px] text-secondary">sync</span>
+<span>Kalibrasi (Gaya 8)</span>
+</button>
+</div>
+<!-- Telemetry & Sensor Readings Bento Grid (4 Precision Cards) -->
+<div class="grid grid-cols-2 gap-space-sm">
+<!-- Card 1: Altimeter & Barometer -->
+<div class="flex flex-col justify-between p-space-md rounded-xl bg-surface-container-low min-w-0">
+<div class="flex items-center justify-between text-on-surface-variant mb-1">
+<span class="font-label-sm text-label-sm font-bold uppercase tracking-wider text-primary">Elevasi Altimeter</span>
+<span class="material-symbols-outlined text-[18px]">altitude</span>
+</div>
+<div class="flex items-baseline gap-1 my-1">
+<span class="font-telemetry-lg text-telemetry-lg text-primary font-extrabold tabular-nums">2.315</span>
+<span class="font-label-md text-label-md text-on-surface-variant font-semibold">mdpl</span>
+</div>
+<div class="flex items-center gap-1.5 pt-1 text-on-surface-variant">
+<span class="material-symbols-outlined text-[14px] text-tertiary-container">compress</span>
+<span class="font-label-sm text-label-sm">Barometer: 772 hPa</span>
+</div>
+</div>
+<!-- Card 2: Clinometer / Slope Gradient -->
+<div class="flex flex-col justify-between p-space-md rounded-xl bg-surface-container-low min-w-0">
+<div class="flex items-center justify-between text-on-surface-variant mb-1">
+<span class="font-label-sm text-label-sm font-bold uppercase tracking-wider text-primary">Kemiringan Lereng</span>
+<span class="material-symbols-outlined text-[18px]">landscape</span>
+</div>
+<div class="flex items-baseline gap-1 my-1">
+<span class="font-telemetry-lg text-telemetry-lg text-secondary font-extrabold tabular-nums">+24°</span>
+<span class="font-label-md text-label-md text-secondary font-semibold">Pitch</span>
+</div>
+<div class="flex items-center gap-1.5 pt-1 text-on-surface-variant">
+<span class="w-2 h-2 rounded-full bg-secondary-container"></span>
+<span class="font-label-sm text-label-sm truncate">Tanjakan Sangat Terjal</span>
+</div>
+</div>
+<!-- Card 3: GNSS Coordinates -->
+<div class="flex flex-col justify-between p-space-md rounded-xl bg-surface-container-low min-w-0">
+<div class="flex items-center justify-between text-on-surface-variant mb-1">
+<span class="font-label-sm text-label-sm font-bold uppercase tracking-wider text-primary">Koordinat Presisi</span>
+<span class="material-symbols-outlined text-[18px]">my_location</span>
+</div>
+<div class="flex flex-col my-1">
+<span class="font-body-md text-body-md text-primary font-bold tabular-nums">05°18'42.1" S</span>
+<span class="font-body-md text-body-md text-primary font-bold tabular-nums">119°56'28.4" E</span>
+</div>
+<div class="flex items-center gap-1 pt-1 text-on-surface-variant">
+<span class="material-symbols-outlined text-[14px] text-tertiary-container">satellite_alt</span>
+<span class="font-label-sm text-label-sm">WGS84 Format</span>
+</div>
+</div>
+<!-- Card 4: Directional Accuracy & Fusion -->
+<div class="flex flex-col justify-between p-space-md rounded-xl bg-surface-container-low min-w-0">
+<div class="flex items-center justify-between text-on-surface-variant mb-1">
+<span class="font-label-sm text-label-sm font-bold uppercase tracking-wider text-primary">Akurasi Sensor</span>
+<span class="material-symbols-outlined text-[18px]">verified</span>
+</div>
+<div class="flex items-baseline gap-1 my-1">
+<span class="font-telemetry-lg text-telemetry-lg text-tertiary-container font-extrabold tabular-nums">±1°</span>
+<span class="font-label-md text-label-md text-tertiary-container font-semibold">Toleransi</span>
+</div>
+<div class="flex items-center gap-1.5 pt-1 text-on-surface-variant">
+<span class="material-symbols-outlined text-[14px] text-primary">hub</span>
+<span class="font-label-sm text-label-sm truncate">GNSS + Magnetik</span>
+</div>
+</div>
+</div>
+<!-- Calibration Helper Toast / Banner Modal -->
+<div class="hidden flex items-start gap-3 p-space-md rounded-xl bg-primary text-on-primary shadow-lg animate-fade-in" id="calib-banner">
+<span class="material-symbols-outlined text-[24px] text-secondary-fixed mt-0.5 animate-spin">rotate_right</span>
+<div class="flex-1 min-w-0">
+<h2 class="font-headline-sm text-[15px] font-bold text-on-primary">Kalibrasi Triaksial Aktif</h2>
+<p class="font-body-md text-[13px] text-on-primary-container leading-snug mt-0.5">Gerakkan perangkat secara kontinu membentuk angka delapan di udara hingga sensor bergetar lembut.</p>
+</div>
+<button class="p-1 rounded-lg text-on-primary-container hover:text-on-primary" id="close-calib">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<!-- Primary Bottom Action -->
+<div class="w-full pt-space-xs">
+<a class="flex items-center justify-center gap-2 w-full h-14 rounded-xl bg-primary-container text-on-primary font-headline-sm text-headline-sm active:bg-primary transition-colors shadow-md" data-path="peta-navigasi" href="#">
+<span class="material-symbols-outlined text-[22px]">map</span>
+<span>Kembali ke Peta Navigasi</span>
+</a>
+</div>
+</div>
+<script>
+  (function initCompass() {
+    let currentHeading = 312;
+    let isLocked = false;
+    const compassRose = document.getElementById('compass-rose');
+    const headingText = document.getElementById('heading-degrees');
+    const lockBtn = document.getElementById('lock-btn');
+    const lockIcon = document.getElementById('lock-icon');
+    const lockLabel = document.getElementById('lock-label');
+    const calibBtn = document.getElementById('calib-btn');
+    const calibBanner = document.getElementById('calib-banner');
+    const closeCalib = document.getElementById('close-calib');
+
+    // Subtle realistic dial drift when unlocked
+    let driftInterval = setInterval(() => {
+      if (!isLocked) {
+        const drift = (Math.random() * 2 - 1).toFixed(1);
+        const newHeading = Math.round(312 + parseFloat(drift));
+        if (headingText && compassRose) {
+          headingText.textContent = newHeading + '°';
+          compassRose.style.transform = `rotate(-${newHeading}deg)`;
+        }
+      }
+    }, 1200);
+
+    // Toggle Heading Lock
+    if (lockBtn) {
+      lockBtn.addEventListener('click', () => {
+        isLocked = !isLocked;
+        if (isLocked) {
+          lockBtn.classList.remove('bg-primary', 'text-on-primary');
+          lockBtn.classList.add('bg-secondary-container', 'text-on-secondary-container');
+          lockIcon.textContent = 'lock';
+          lockLabel.textContent = 'Terkunci (312°)';
+        } else {
+          lockBtn.classList.remove('bg-secondary-container', 'text-on-secondary-container');
+          lockBtn.classList.add('bg-primary', 'text-on-primary');
+          lockIcon.textContent = 'lock_open';
+          lockLabel.textContent = 'Kunci Azimut';
+        }
+      });
+    }
+
+    // Toggle Calibration Toast
+    if (calibBtn && calibBanner) {
+      calibBtn.addEventListener('click', () => {
+        calibBanner.classList.remove('hidden');
+      });
+    }
+
+    if (closeCalib && calibBanner) {
+      closeCalib.addEventListener('click', () => {
+        calibBanner.classList.add('hidden');
+      });
+    }
+  })();
+</script></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface-container-lowest/95 backdrop-blur-xl shadow-[0_-2px_12px_rgba(30,58,95,0.06)]" data-active-classes="text-secondary-container font-semibold"><div class="flex items-center justify-around h-16 px-space-xs max-w-lg mx-auto"><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[56px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="peta-navigasi" href="#"><span class="material-symbols-outlined text-[24px]">map</span><span class="font-label-sm text-label-sm mt-0.5">Peta</span></a><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[56px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="jalur-pendakian" href="#"><span class="material-symbols-outlined text-[24px]">conversion_path</span><span class="font-label-sm text-label-sm mt-0.5">Jalur</span></a><a aria-current="page" class="flex flex-col items-center justify-center min-w-[56px] min-h-[56px] transition-colors text-secondary-container font-semibold" data-path="kompas-altimeter" href="#"><span class="material-symbols-outlined text-[24px]">explore</span><span class="font-label-sm text-label-sm mt-0.5">Kompas</span></a><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[56px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="prakiraan-cuaca" href="#"><span class="material-symbols-outlined text-[24px]">partly_cloudy_day</span><span class="font-label-sm text-label-sm mt-0.5">Cuaca</span></a><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[56px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="profil-pendaki" href="#"><span class="material-symbols-outlined text-[24px]">account_circle</span><span class="font-label-sm text-label-sm mt-0.5">Saya</span></a></div></nav></body></html>

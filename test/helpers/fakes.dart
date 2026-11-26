@@ -1,0 +1,106 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:drift/native.dart';
+import 'package:flutter/widgets.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:ropreny_maps/core/geo/geo.dart';
+import 'package:ropreny_maps/core/sensors/sensor_services.dart';
+import 'package:ropreny_maps/data/db/database.dart';
+import 'package:ropreny_maps/data/models/gunung.dart';
+import 'package:ropreny_maps/features/peta/map/peta_offline_service.dart';
+import 'package:ropreny_maps/features/peta/map/peta_jalur_map.dart';
+import 'package:ropreny_maps/features/peta/widgets/peta_skematik.dart';
+
+/// Posisi palsu: di Jalur A antara Pos 2 dan Pos 3 Bawakaraeng.
+const posisiUji = LatLon(-5.2820, 119.9276);
+
+class FakeLokasiService implements LokasiService {
+  FakeLokasiService({this.izin = StatusIzinLokasi.diizinkan});
+
+  StatusIzinLokasi izin;
+  final _ctrl = StreamController<PosisiGps>.broadcast();
+
+  PosisiGps get _awal => PosisiGps(titik: posisiUji, akurasi: 4, waktu: DateTime.now(), elevasi: 2150, kecepatan: 0.8);
+
+  /// Kirim posisi baru ke aliran (untuk menguji rekaman & peringatan).
+  void kirim(PosisiGps p) => _ctrl.add(p);
+
+  @override
+  Future<StatusIzinLokasi> status() async => izin;
+
+  @override
+  Future<StatusIzinLokasi> mintaIzin() async => izin = StatusIzinLokasi.diizinkan;
+
+  @override
+  Stream<PosisiGps> aliran(SetelanGps setelan) => _ctrl.stream;
+
+  @override
+  Future<PosisiGps?> terakhir() async => izin == StatusIzinLokasi.diizinkan ? _awal : null;
+
+  @override
+  Future<void> bukaPengaturan() async {}
+}
+
+class FakeKompasService implements KompasService {
+  @override
+  Stream<double?> arah() => Stream.value(312);
+}
+
+class FakeBarometerService implements BarometerService {
+  @override
+  Stream<double?> tekanan() => Stream.value(790);
+}
+
+class FakeOfflineService implements PetaOfflineService {
+  final _tersimpan = <String, int>{};
+
+  @override
+  bool get didukung => true;
+
+  @override
+  Future<Map<String, int>> daftar() async => Map.of(_tersimpan);
+
+  @override
+  Future<void> hapus(int regionId) async => _tersimpan.removeWhere((_, v) => v == regionId);
+
+  @override
+  Future<void> bersihkanCache() async {}
+
+  @override
+  Stream<ProgresUnduh> unduh(Gunung g) async* {
+    yield const ProgresUnduh(0.5, 2 << 20);
+    _tersimpan[g.id] = _tersimpan.length + 1;
+    yield const ProgresUnduh(1, 7 << 20);
+  }
+}
+
+AppDatabase databaseUji() => AppDatabase(NativeDatabase.memory());
+
+/// Jawaban Open-Meteo tiruan untuk 3 lokasi.
+http.Client httpUji() => MockClient((req) async {
+  final jam = [for (var i = 0; i < 48; i++) DateTime.now().add(Duration(hours: i)).toIso8601String().substring(0, 16)];
+  Map<String, dynamic> lokasi(double suhu) => {
+    'current': {
+      'temperature_2m': suhu,
+      'apparent_temperature': suhu - 3,
+      'relative_humidity_2m': 88,
+      'wind_speed_10m': 18,
+      'wind_direction_10m': 225,
+      'weather_code': 45,
+      'uv_index': 2,
+    },
+    'hourly': {
+      'time': jam,
+      'temperature_2m': [for (var i = 0; i < 48; i++) suhu - (i % 24) / 4],
+      'precipitation_probability': [for (var i = 0; i < 48; i++) i % 6 * 10],
+      'weather_code': [for (var i = 0; i < 48; i++) i.isEven ? 3 : 61],
+      'wind_speed_10m': [for (var i = 0; i < 48; i++) 15 + i % 20],
+    },
+  };
+  return http.Response(jsonEncode([lokasi(11), lokasi(14), lokasi(21)]), 200);
+});
+
+/// Peta tiruan: platform view MapLibre tidak tersedia di widget test.
+Widget petaUji(String gunungId, PetaKontroler kontroler) => const PetaSkematik();

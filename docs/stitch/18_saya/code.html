@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+
+<html lang="id"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "surface-container": "#eceef0", "background": "#f8f9fb", "outline-variant": "#c4c6cf", "inverse-surface": "#2d3133", "on-tertiary": "#ffffff", "surface": "#f8f9fb", "secondary-fixed-dim": "#ffb786", "on-error": "#ffffff", "inverse-on-surface": "#eff1f3", "surface-dim": "#d8dadc", "surface-container-high": "#e6e8ea", "tertiary-fixed": "#a3f69c", "on-tertiary-fixed": "#002204", "error-container": "#ffdad6", "error": "#ba1a1a", "primary-container": "#1e3a5f", "surface-container-lowest": "#ffffff", "on-primary-fixed-variant": "#2d486d", "surface-bright": "#f8f9fb", "on-primary-fixed": "#001c3b", "surface-container-highest": "#e0e3e5", "secondary-container": "#fc820c", "on-tertiary-container": "#65b563", "on-surface-variant": "#43474e", "on-primary": "#ffffff", "tertiary-fixed-dim": "#88d982", "primary-fixed": "#d5e3ff", "outline": "#74777f", "inverse-primary": "#adc8f5", "surface-variant": "#e0e3e5", "primary": "#022448", "surface-tint": "#455f87", "on-error-container": "#93000a", "on-secondary-container": "#5e2c00", "on-surface": "#191c1e", "on-primary-container": "#8aa4cf", "secondary": "#964900", "on-secondary-fixed": "#311300", "on-tertiary-fixed-variant": "#005312", "on-background": "#191c1e", "primary-fixed-dim": "#adc8f5", "tertiary": "#002b06", "on-secondary-fixed-variant": "#723600", "on-secondary": "#ffffff", "tertiary-container": "#00440d", "secondary-fixed": "#ffdcc6", "surface-container-low": "#f2f4f6" }, borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, spacing: { "gutter": "1rem", "margin": "1rem", "space-xs": "0.25rem", "margin-desktop": "3rem", "space-lg": "1.5rem", "space-sm": "0.5rem", "space-md": "1rem", "margin-tablet": "2rem", "gutter-tablet": "1.5rem", "gutter-desktop": "2rem", "space-xl": "2.5rem" }, fontFamily: { "body-md": ["Inter"], "label-md": ["Inter"], "display-lg-mobile": ["Plus Jakarta Sans"], "telemetry-lg": ["Inter"], "label-sm": ["Inter"], "display-lg": ["Plus Jakarta Sans"], "body-lg": ["Inter"], "headline-lg": ["Plus Jakarta Sans"], "telemetry-md": ["Inter"], "headline-md": ["Plus Jakarta Sans"], "headline-sm": ["Plus Jakarta Sans"] }, fontSize: { "body-md": ["14px", { "lineHeight": "20px", "letterSpacing": "-0.006em", "fontWeight": "400" }], "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.04em", "fontWeight": "600" }], "display-lg-mobile": ["34px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "800" }], "telemetry-lg": ["28px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.05em", "fontWeight": "600" }], "display-lg": ["44px", { "lineHeight": "52px", "letterSpacing": "-0.03em", "fontWeight": "800" }], "body-lg": ["16px", { "lineHeight": "24px", "letterSpacing": "-0.011em", "fontWeight": "400" }], "headline-lg": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "telemetry-md": ["20px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "700" }], "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "700" }], "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }] } } } };</script><style>@layer base{html,body{width:100vw;margin:0;padding:0;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body-md text-body-md text-on-surface antialiased flex flex-col min-h-screen"><header class="fixed top-0 w-full z-50 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(2,36,72,0.06)] pt-safe"><div class="h-16 px-margin flex items-center justify-between"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-secondary text-[26px]">terrain</span><h1 class="font-headline-sm text-headline-sm text-primary tracking-tight">Saya</h1></div><div class="flex items-center gap-space-sm"><div class="flex items-center gap-space-xs px-2.5 py-1 rounded-full bg-tertiary-fixed/30 text-tertiary font-label-sm text-label-sm"><span class="w-1.5 h-1.5 rounded-full bg-on-tertiary-container animate-pulse"></span><span>Offline Ready</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center cursor-pointer"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex-1 flex flex-col relative w-full pt-16 pb-24 bg-surface"><div class="flex flex-col w-full pb-6 px-margin space-y-space-md">
+<!-- Subheading & Context Header -->
+<div class="pt-space-sm">
+<p class="font-body-md text-body-md text-on-surface-variant">Profil pendaki, akumulasi statistik ketinggian, dan riwayat ekspedisi</p>
+</div>
+<!-- User Profile Header Card -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-[0_4px_20px_-2px_rgba(2,36,72,0.06)] relative overflow-hidden">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-space-md">
+<!-- Mountaineer Avatar with Tier Badge -->
+<div class="relative">
+<img class="w-16 h-16 rounded-full object-cover shadow-sm" data-alt="Close up portrait of an experienced Indonesian mountaineer in professional alpine waterproof jacket and warm beanie with misty mountain ridge in the soft morning background, cinematic lighting, ultra-sharp detail" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBN2uP74mAtMrY2Iua-yZXW58skBpRfF7Qpq2hYflAM9hHu4_2Ds-91VvhRRiZIJyKkHaDyseGyWHsd9-tXvP4FYr0hrytwLhFo0A1sQY7LxKqwrYI7KHjoNrIhPqh40SnQdDTYklnQ6iAYgwOKCjQKw2Kc5o3bIY4lXv3rRLp78Fh7Ar66mtyHyBPrVC_rhmVDBXilGdHK5e31V294TzYq9Llxv2C-NTSqJo9xB70"/>
+<span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-secondary-container flex items-center justify-center text-on-secondary shadow-sm">
+<span class="material-symbols-outlined text-[14px]">military_tech</span>
+</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5 flex-wrap">
+<h2 class="font-headline-sm text-headline-sm text-primary truncate">Rian Pratama</h2>
+</div>
+<p class="font-label-sm text-label-sm text-on-surface-variant truncate mt-0.5">@rian.adv • Gowa, Sulawesi Selatan</p>
+<div class="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container text-primary font-label-sm text-label-sm w-fit">
+<span class="material-symbols-outlined text-secondary text-[14px]">verified</span>
+<span>Pendaki Berpengalaman (Tier 3)</span>
+</div>
+</div>
+</div>
+<!-- Settings Action -->
+<a aria-label="Pengaturan" class="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-primary active:bg-surface-container transition-colors shrink-0" data-path="19-pengaturan" href="#">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+</a>
+</div>
+<!-- Edit Profile Action Button -->
+<div class="mt-space-md pt-space-sm flex items-center justify-between">
+<button class="w-full h-11 px-4 rounded-xl bg-surface-container-low active:bg-surface-container text-primary font-label-md text-label-md flex items-center justify-center gap-1.5 transition-all" type="button">
+<span class="material-symbols-outlined text-[16px]">tune</span>
+<span>Edit Profil &amp; Preferensi Alpin</span>
+</button>
+</div>
+</div>
+<!-- Lifetime Mountain Stats Card (4 Clean Telemetry Blocks) -->
+<div class="bg-primary text-on-primary rounded-xl p-space-md shadow-[0_6px_24px_-4px_rgba(2,36,72,0.18)] relative overflow-hidden">
+<!-- Subtle mountain topo background line decoration -->
+<svg class="absolute -right-6 -bottom-8 w-44 h-44 opacity-10 pointer-events-none text-on-primary" fill="none" stroke="currentColor" viewbox="0 0 100 100">
+<path d="M0 80 Q 25 30 50 65 T 100 40 L 100 100 L 0 100 Z" fill="currentColor"></path>
+<path d="M10 90 Q 35 45 65 75 T 110 50" stroke-width="1.5"></path>
+<path d="M-10 70 Q 20 20 45 55 T 90 30" stroke-width="1"></path>
+</svg>
+<div class="flex items-center justify-between mb-space-sm relative z-10">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-secondary-fixed text-[18px]">altitude</span>
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-primary-fixed">Statistik Ekspedisi Seumur Hidup</span>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-lowest/15 text-primary-fixed font-label-sm text-label-sm">Total Akumulasi</span>
+</div>
+<div class="grid grid-cols-2 gap-space-sm relative z-10">
+<!-- Metric 1 -->
+<div class="bg-surface-container-lowest/10 rounded-lg p-space-sm flex flex-col justify-between">
+<span class="font-label-sm text-label-sm text-primary-fixed">GUNUNG DIDAKI</span>
+<div class="flex items-baseline gap-1 mt-1">
+<span class="font-telemetry-lg text-telemetry-lg text-on-primary">14</span>
+<span class="font-label-sm text-label-sm text-primary-fixed">Puncak</span>
+</div>
+</div>
+<!-- Metric 2 -->
+<div class="bg-surface-container-lowest/10 rounded-lg p-space-sm flex flex-col justify-between">
+<span class="font-label-sm text-label-sm text-primary-fixed">TOTAL JARAK</span>
+<div class="flex items-baseline gap-1 mt-1">
+<span class="font-telemetry-lg text-telemetry-lg text-on-primary">186,4</span>
+<span class="font-label-sm text-label-sm text-primary-fixed">km</span>
+</div>
+</div>
+<!-- Metric 3 -->
+<div class="bg-surface-container-lowest/10 rounded-lg p-space-sm flex flex-col justify-between">
+<span class="font-label-sm text-label-sm text-primary-fixed">TOTAL ELEVASI</span>
+<div class="flex items-baseline gap-1 mt-1">
+<span class="font-telemetry-lg text-telemetry-lg text-secondary-fixed">+18.420</span>
+<span class="font-label-sm text-label-sm text-primary-fixed">m</span>
+</div>
+</div>
+<!-- Metric 4 -->
+<div class="bg-surface-container-lowest/10 rounded-lg p-space-sm flex flex-col justify-between">
+<span class="font-label-sm text-label-sm text-primary-fixed">EKSPEDISI TUNTAS</span>
+<div class="flex items-baseline gap-1 mt-1">
+<span class="font-telemetry-lg text-telemetry-lg text-tertiary-fixed">100%</span>
+<span class="font-label-sm text-label-sm text-primary-fixed">Rasio</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Offline Map Quick Shortcut Card -->
+<div class="bg-surface-container-low rounded-xl p-space-md shadow-[0_2px_12px_rgba(2,36,72,0.04)] flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="w-12 h-12 rounded-lg bg-surface-container-lowest flex items-center justify-center text-primary shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-[24px]">offline_pin</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-on-tertiary-container"></span>
+<h3 class="font-headline-sm text-headline-sm text-primary truncate">3 Peta Terunduh</h3>
+</div>
+<p class="font-label-sm text-label-sm text-on-surface-variant truncate">304 MB penyimpanan • Siap navigasi offline</p>
+</div>
+</div>
+<a class="h-10 px-3.5 rounded-lg bg-surface-container-lowest text-primary font-label-sm text-label-sm flex items-center justify-center shrink-0 shadow-sm active:bg-surface-container transition-colors" data-path="19-pengaturan" href="#">
+      Kelola
+    </a>
+</div>
+<!-- Riwayat Pendakian Section -->
+<div class="space-y-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">history_edu</span>
+<h3 class="font-headline-sm text-headline-sm text-primary">Riwayat Pendakian</h3>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Terbaru</span>
+</div>
+<!-- History Card 1 (Links to Screen 17 Ringkasan Pendakian) -->
+<a class="block bg-surface-container-lowest rounded-xl p-space-md shadow-[0_4px_16px_rgba(2,36,72,0.05)] active:scale-[0.99] transition-transform" data-path="17-ringkasan-pendakian" href="#">
+<div class="flex items-start justify-between gap-2">
+<div class="flex-1 min-w-0">
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded-full bg-tertiary-fixed/40 text-tertiary font-label-sm text-label-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">check_circle</span>
+<span>Tuntas</span>
+</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">14 Okt 2023</span>
+</div>
+<h4 class="font-headline-sm text-headline-sm text-primary mt-1.5 truncate">Gunung Bawakaraeng</h4>
+<p class="font-label-sm text-label-sm text-secondary font-semibold">2.830 mdpl • Jalur Lembanna</p>
+</div>
+<div class="w-8 h-8 rounded-full bg-surface-container-low flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Telemetry Strip -->
+<div class="mt-space-sm pt-space-sm bg-surface-container-low/70 rounded-lg px-space-sm py-2 flex items-center justify-between text-on-surface">
+<div class="flex flex-col items-center flex-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Jarak</span>
+<span class="font-telemetry-md text-telemetry-md text-primary mt-0.5">12,8 <span class="font-label-sm text-label-sm font-normal text-on-surface-variant">km</span></span>
+</div>
+<div class="w-px h-6 bg-outline-variant/30"></div>
+<div class="flex flex-col items-center flex-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Durasi</span>
+<span class="font-telemetry-md text-telemetry-md text-primary mt-0.5">06:42:15</span>
+</div>
+<div class="w-px h-6 bg-outline-variant/30"></div>
+<div class="flex flex-col items-center flex-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Elevasi</span>
+<span class="font-telemetry-md text-telemetry-md text-secondary mt-0.5">+1.415 <span class="font-label-sm text-label-sm font-normal text-on-surface-variant">m</span></span>
+</div>
+</div>
+<div class="mt-2 flex items-center justify-end text-primary font-label-sm text-label-sm gap-1">
+<span>Lihat detail ekspedisi</span>
+<span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+</div>
+</a>
+<!-- History Card 2 -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-[0_4px_16px_rgba(2,36,72,0.05)]">
+<div class="flex items-start justify-between gap-2">
+<div class="flex-1 min-w-0">
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded-full bg-tertiary-fixed/40 text-tertiary font-label-sm text-label-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">check_circle</span>
+<span>Tuntas</span>
+</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">22 Agu 2023</span>
+</div>
+<h4 class="font-headline-sm text-headline-sm text-primary mt-1.5 truncate">Gunung Rinjani</h4>
+<p class="font-label-sm text-label-sm text-secondary font-semibold">3.726 mdpl • Jalur Sembalun - Senaru</p>
+</div>
+</div>
+<!-- Telemetry Strip -->
+<div class="mt-space-sm pt-space-sm bg-surface-container-low/70 rounded-lg px-space-sm py-2 flex items-center justify-between text-on-surface">
+<div class="flex flex-col items-center flex-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Jarak</span>
+<span class="font-telemetry-md text-telemetry-md text-primary mt-0.5">28,5 <span class="font-label-sm text-label-sm font-normal text-on-surface-variant">km</span></span>
+</div>
+<div class="w-px h-6 bg-outline-variant/30"></div>
+<div class="flex flex-col items-center flex-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Waktu</span>
+<span class="font-telemetry-md text-telemetry-md text-primary mt-0.5 text-center leading-tight">2H 1M</span>
+</div>
+<div class="w-px h-6 bg-outline-variant/30"></div>
+<div class="flex flex-col items-center flex-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Elevasi</span>
+<span class="font-telemetry-md text-telemetry-md text-secondary mt-0.5">+2.650 <span class="font-label-sm text-label-sm font-normal text-on-surface-variant">m</span></span>
+</div>
+</div>
+</div>
+<!-- History Card 3 -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-[0_4px_16px_rgba(2,36,72,0.05)]">
+<div class="flex items-start justify-between gap-2">
+<div class="flex-1 min-w-0">
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded-full bg-tertiary-fixed/40 text-tertiary font-label-sm text-label-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">check_circle</span>
+<span>Tuntas</span>
+</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">05 Jun 2023</span>
+</div>
+<h4 class="font-headline-sm text-headline-sm text-primary mt-1.5 truncate">Gunung Latimojong</h4>
+<p class="font-label-sm text-label-sm text-secondary font-semibold">3.478 mdpl • Jalur Karangan</p>
+</div>
+</div>
+<!-- Telemetry Strip -->
+<div class="mt-space-sm pt-space-sm bg-surface-container-low/70 rounded-lg px-space-sm py-2 flex items-center justify-between text-on-surface">
+<div class="flex flex-col items-center flex-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Jarak</span>
+<span class="font-telemetry-md text-telemetry-md text-primary mt-0.5">18,2 <span class="font-label-sm text-label-sm font-normal text-on-surface-variant">km</span></span>
+</div>
+<div class="w-px h-6 bg-outline-variant/30"></div>
+<div class="flex flex-col items-center flex-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Durasi</span>
+<span class="font-telemetry-md text-telemetry-md text-primary mt-0.5">11:30:00</span>
+</div>
+<div class="w-px h-6 bg-outline-variant/30"></div>
+<div class="flex flex-col items-center flex-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Elevasi</span>
+<span class="font-telemetry-md text-telemetry-md text-secondary mt-0.5">+1.890 <span class="font-label-sm text-label-sm font-normal text-on-surface-variant">m</span></span>
+</div>
+</div>
+</div>
+</div>
+<!-- Micro-interaction / Interactive Link handler -->
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Connect shell bottom nav states for tab 'Saya'
+      const navLinks = document.querySelectorAll('nav a');
+      navLinks.forEach((link) => {
+        if (link.getAttribute('data-path') === 'saya') {
+          link.classList.remove('text-on-surface-variant');
+          link.classList.add('text-secondary', 'font-semibold');
+        }
+      });
+    });
+  </script>
+</div></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_-2px_12px_rgba(2,36,72,0.05)]" data-active-classes="text-secondary font-semibold"><div class="flex justify-around items-center h-16 px-space-xs"><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[56px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="peta" href="#"><span class="material-symbols-outlined text-[24px]">map</span><span class="font-label-sm text-label-sm mt-0.5">Peta</span></a><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[56px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="jalur" href="#"><span class="material-symbols-outlined text-[24px]">hiking</span><span class="font-label-sm text-label-sm mt-0.5">Jalur</span></a><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[56px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="kompas" href="#"><span class="material-symbols-outlined text-[24px]">explore</span><span class="font-label-sm text-label-sm mt-0.5">Kompas</span></a><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[56px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="cuaca" href="#"><span class="material-symbols-outlined text-[24px]">partly_cloudy_day</span><span class="font-label-sm text-label-sm mt-0.5">Cuaca</span></a><a aria-current="page" class="flex flex-col items-center justify-center min-w-[56px] min-h-[56px] transition-colors text-secondary font-semibold" data-path="saya" href="#"><span class="material-symbols-outlined text-[24px]">account_circle</span><span class="font-label-sm text-label-sm mt-0.5">Saya</span></a></div></nav></body></html>

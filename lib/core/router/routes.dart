@@ -15,6 +15,9 @@ abstract final class Routes {
   // Bottom navigation (09, 14, 13, 15, 18)
   static const peta = '/peta';
   static const jalur = '/jalur';
+  static const perlengkapan = '/perlengkapan';
+
+  /// Kompas penuh (13): dibuka dari kompas mini di peta (tekan lama).
   static const kompas = '/kompas';
   static const cuaca = '/cuaca';
   static const saya = '/saya';

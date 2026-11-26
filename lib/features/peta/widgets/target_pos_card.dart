@@ -13,6 +13,7 @@ import '../../../core/widgets/chips.dart';
 import '../../kompas/widgets/compass_dial.dart';
 import '../../navigasi/navigasi_provider.dart';
 import '../../navigasi/sensor_providers.dart';
+import 'keselamatan_widgets.dart';
 
 // Kartu target pos berikutnya (layar 09).
 class TargetPosCard extends ConsumerWidget {
@@ -65,6 +66,8 @@ class TargetPosCard extends ConsumerWidget {
             'Navigasi pos aktif setelah tiba di basecamp.',
             style: AppTypography.bodyMd,
           ),
+          const SizedBox(height: 12),
+          const TombolRuteBasecamp(),
         ],
       );
     } else {

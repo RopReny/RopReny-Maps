@@ -10,6 +10,7 @@ class MapControls extends StatelessWidget {
     super.key,
     this.onLayers,
     this.onLokasi,
+    this.onTujuan,
     this.onLayarPenuh,
     this.layarPenuh = false,
     this.onZoomIn,
@@ -18,6 +19,9 @@ class MapControls extends StatelessWidget {
 
   final VoidCallback? onLayers;
   final VoidCallback? onLokasi;
+
+  /// Navigasi ke titik / kembali lewat jejak.
+  final VoidCallback? onTujuan;
   final VoidCallback? onLayarPenuh;
 
   /// Sedang dalam mode layar penuh (ikon & label berubah menjadi keluar).
@@ -33,6 +37,10 @@ class MapControls extends StatelessWidget {
         if (onLokasi != null) ...[
           const SizedBox(height: 10),
           MapButton(icon: Symbols.my_location, label: 'Posisi saya', onTap: onLokasi!),
+        ],
+        if (onTujuan != null) ...[
+          const SizedBox(height: 10),
+          MapButton(icon: Symbols.near_me, label: 'Navigasi ke titik', onTap: onTujuan!),
         ],
         if (onLayarPenuh != null) ...[
           const SizedBox(height: 10),

@@ -11,6 +11,8 @@ import 'package:drift/drift.dart' show Value;
 import 'package:ropreny_maps/core/router/routes.dart';
 import 'package:ropreny_maps/data/db/database.dart';
 import 'package:ropreny_maps/data/katalog/katalog.dart';
+import 'package:ropreny_maps/features/navigasi/waktu_terang_provider.dart';
+import 'package:ropreny_maps/features/persiapan/perlengkapan.dart';
 
 import 'helpers/test_app.dart';
 
@@ -71,6 +73,11 @@ Future<void> _tungguCuaca(WidgetTester tester, AppUji app) async {
   await tester.pump();
 }
 
+Future<void> _isiPerlengkapan(WidgetTester tester, AppUji app) async {
+  app.container.read(perlengkapanProvider.notifier).isiTemplat();
+  await _tungguCuaca(tester, app);
+}
+
 final _layar = <(String, String, {bool selesai, bool penuh, _Aksi? aksi})>[
   ('01_onboarding_1', Routes.onboarding1, selesai: false, penuh: true, aksi: null),
   ('02_onboarding_2', Routes.onboarding2, selesai: false, penuh: true, aksi: null),
@@ -91,6 +98,7 @@ final _layar = <(String, String, {bool selesai, bool penuh, _Aksi? aksi})>[
   ('16_darurat', Routes.darurat, selesai: true, penuh: false, aksi: null),
   ('17_ringkasan_pendakian', Routes.saya, selesai: true, penuh: false, aksi: _bukaRingkasan),
   ('18_saya', Routes.saya, selesai: true, penuh: false, aksi: _isiRiwayat),
+  ('20_perlengkapan', Routes.perlengkapan, selesai: true, penuh: false, aksi: _isiPerlengkapan),
   ('19_pengaturan', Routes.pengaturan, selesai: true, penuh: false, aksi: null),
 ];
 
@@ -105,7 +113,21 @@ void main() {
         ..devicePixelRatio = 2;
       addTearDown(tester.view.reset);
 
-      final app = (await tester.runAsync(() => pumpApp(tester, onboardingSelesai: selesai, lokasi: lokasi)))!;
+      final app = (await tester.runAsync(
+        () => pumpApp(
+          tester,
+          onboardingSelesai: selesai,
+          lokasi: lokasi,
+          // Jam & matahari tetap agar teks "Terbenam … lagi" tidak berubah tiap kali test dijalankan.
+          tambahan: [
+            jamSekarangProvider.overrideWithValue(() => DateTime(2026, 11, 26, 9, 45)),
+            matahariProvider.overrideWithValue((
+              terbit: DateTime(2026, 11, 26, 5, 37),
+              terbenam: DateTime(2026, 11, 26, 17, 59),
+            )),
+          ],
+        ),
+      ))!;
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       if (aksi != null) await aksi(tester, app);

@@ -22,6 +22,9 @@ abstract final class AppColors {
   static const navy = Color(0xFF1E3A5F);
   static const navyPressed = Color(0xFF152A45);
   static const navySoft = Color(0xFFD5E3FF);
+
+  /// Oranye logo RopReny Maps (#FE4604) — untuk logo & layar pembuka.
+  static const brand = Color(0xFFFE4604);
   static const orange = Color(0xFFF57C00);
   static const orangeSoft = Color(0xFFFFDCC6);
   static const orangeInk = Color(0xFF964900);

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../features/navigasi/navigasi_provider.dart';
+import '../../features/navigasi/pengawas_keselamatan.dart';
 import '../router/routes.dart';
 import '../theme/app_colors.dart';
 
@@ -17,7 +18,7 @@ class MainShell extends ConsumerWidget {
   static const _items = [
     (Symbols.map, 'Peta'),
     (Symbols.conversion_path, 'Jalur'),
-    (Symbols.explore, 'Kompas'),
+    (Symbols.backpack, 'Perlengkapan'),
     (Symbols.partly_cloudy_day, 'Cuaca'),
     (Symbols.account_circle, 'Saya'),
   ];
@@ -29,7 +30,7 @@ class MainShell extends ConsumerWidget {
     });
 
     return Scaffold(
-      body: shell,
+      body: PengawasKeselamatan(child: shell),
       bottomNavigationBar: DecoratedBox(
         decoration: const BoxDecoration(
           border: Border(top: BorderSide(color: AppColors.border)),

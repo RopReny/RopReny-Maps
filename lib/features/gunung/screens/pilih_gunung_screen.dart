@@ -9,14 +9,13 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_bars.dart';
-import '../../../core/widgets/cards.dart';
-import '../../../core/widgets/chips.dart';
 import '../../../data/katalog/katalog.dart';
 import '../../../data/models/gunung.dart';
 import '../../../data/providers.dart';
-import '../widgets/gunung_cards.dart';
+import '../widgets/daftar_gunung_widgets.dart';
+import '../widgets/filter_gunung.dart';
 
-/// Layar 04 — Pilih Gunung.
+/// Layar 04 — Pilih Gunung: jelajahi gunung per pulau, cari, lalu buka detail / unduh peta.
 class PilihGunungScreen extends ConsumerStatefulWidget {
   const PilihGunungScreen({super.key});
 
@@ -27,222 +26,414 @@ class PilihGunungScreen extends ConsumerStatefulWidget {
 class _PilihGunungScreenState extends ConsumerState<PilihGunungScreen> {
   String _pulau = 'Semua';
   String _cari = '';
+  FilterGunung _filter = const FilterGunung();
+  final _ctrl = TextEditingController();
 
-  bool _cocok(Gunung g) {
-    final q = _cari.trim().toLowerCase();
-    return (_pulau == 'Semua' || g.pulau == _pulau) &&
-        (q.isEmpty || g.nama.toLowerCase().contains(q) || g.provinsi.toLowerCase().contains(q));
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
   }
+
+  bool _cocokSelainPulau(Gunung g) => cocokKataKunci(g, _cari) && _filter.cocok(g);
+
+  Future<void> _bukaFilter() async {
+    final f = await showFilterGunungSheet(context, _filter);
+    if (f != null) setState(() => _filter = f);
+  }
+
+  void _cariOsm() {
+    FocusScope.of(context).unfocus();
+    if (_cari.trim().length >= 3) showCariOsmSheet(context, _cari.trim());
+  }
+
+  void _buka(Gunung g) => context.push(Routes.detailGunung(g.id));
 
   @override
   Widget build(BuildContext context) {
     final semua = ref.watch(daftarGunungProvider);
-    final terfilter = semua.where(_cocok).toList();
-    final diunduh = terfilter.where((g) => g.siapOffline).toList();
-    final tersedia = terfilter.where((g) => !g.siapOffline).toList();
+    final cocok = semua.where(_cocokSelainPulau).toList();
+    final terfilter = _filter.urutkan([
+      for (final g in cocok)
+        if (_pulau == 'Semua' || g.pulau == _pulau) g,
+    ]);
+    final adaKata = _cari.trim().length >= 3;
+    final menyaring = _cari.trim().isNotEmpty || _filter.jumlahAktif > 0;
+
+    // Bagian atas (hanya saat menjelajah tanpa kata kunci/filter): jalur lengkap & siap offline.
+    final jalurLengkap = menyaring ? const <Gunung>[] : terfilter.where((g) => g.adaDataJalur).toList();
+    final siapOffline = menyaring
+        ? const <Gunung>[]
+        : terfilter.where((g) => g.siapOffline && !g.adaDataJalur).toList();
+    final sisanya = terfilter.where((g) => !jalurLengkap.contains(g) && !siapOffline.contains(g)).toList();
+
+    // Kelompokkan per pulau saat "Semua" & urutan rekomendasi.
+    final perPulau = _pulau == 'Semua' && _filter.urut == UrutGunung.rekomendasi;
+    final kelompok = <String, List<Gunung>>{};
+    for (final g in sisanya) {
+      kelompok.putIfAbsent(perPulau ? g.pulau : _pulau, () => []).add(g);
+    }
+    if (_filter.urut == UrutGunung.rekomendasi) {
+      for (final d in kelompok.values) {
+        d.sort((a, b) => a.nama.replaceFirst('Gunung ', '').compareTo(b.nama.replaceFirst('Gunung ', '')));
+      }
+    }
+    final urutanPulau = [
+      for (final p in Katalog.pulau.skip(1))
+        if (kelompok.containsKey(p)) p,
+      ...kelompok.keys.where((k) => !Katalog.pulau.contains(k)),
+    ];
 
     return Scaffold(
       appBar: AppBar(
-        toolbarHeight: 72,
+        toolbarHeight: 64,
         titleSpacing: AppSpacing.page,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        title: Row(
           children: [
-            Row(
-              children: [
-                const Icon(Symbols.landscape, color: AppColors.navy, size: 22),
-                const SizedBox(width: 6),
-                Text('RopReny Maps', style: AppTypography.headlineSm.copyWith(fontSize: 20)),
-              ],
-            ),
-            Text('NAVIGASI PENDAKIAN OFFLINE', style: AppTypography.labelSm.c(AppColors.inkVariant)),
+            const LogoRopReny(tinggi: 20),
+            const SizedBox(width: 8),
+            Text('RopReny Maps', style: AppTypography.headlineSm.copyWith(fontSize: 20)),
           ],
         ),
+        actions: const [
+          _PenyimpananPill(),
+          SizedBox(width: AppSpacing.page),
+        ],
         bottom: const PreferredSize(preferredSize: Size.fromHeight(1), child: Divider(height: 1)),
       ),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: AppSpacing.xl),
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.lg, AppSpacing.page, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Pilih Gunung', style: AppTypography.headlineLg.copyWith(fontSize: 28)),
-                const SizedBox(height: 4),
-                Text(
-                  'Pilih gunung untuk melihat jalur dan unduh peta offline',
-                  style: AppTypography.bodyMd.copyWith(fontSize: 15),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextField(
-                  onChanged: (v) => setState(() => _cari = v),
-                  textInputAction: TextInputAction.search,
-                  decoration: InputDecoration(
-                    hintText: 'Cari gunung di Indonesia...',
-                    fillColor: AppColors.card,
-                    prefixIcon: const Icon(Symbols.search, color: AppColors.inkVariant),
-                    suffixIcon: IconButton(
-                      tooltip: 'Filter',
-                      icon: const Icon(Symbols.tune, color: AppColors.inkVariant),
-                      onPressed: () {},
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          SizedBox(
-            height: 48,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: AppSpacing.pagePadding,
-              itemCount: Katalog.pulau.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 10),
-              itemBuilder: (_, i) {
-                final p = Katalog.pulau[i];
-                final aktif = p == _pulau;
-                return FilterChip(
-                  label: Text(p),
-                  selected: aktif,
-                  showCheckmark: true,
-                  onSelected: (_) => setState(() => _pulau = p),
-                  labelStyle: AppTypography.labelMd.copyWith(
-                    fontSize: 14,
-                    color: aktif ? AppColors.white : AppColors.inkVariant,
-                  ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          const Padding(padding: AppSpacing.pagePadding, child: _PenyimpananCard()),
-          const SizedBox(height: AppSpacing.lg + 4),
-
-          // ── Sudah diunduh ──
-          Padding(
-            padding: AppSpacing.pagePadding,
-            child: SectionHeader(
-              title: 'Sudah Diunduh',
-              badge: StatusChip(label: '${diunduh.length} Gunung', tone: ChipTone.success),
-              trailing: const Icon(Symbols.offline_pin, color: AppColors.inkVariant),
-            ),
-          ),
-          const SizedBox(height: 12),
-          if (diunduh.isEmpty)
-            const _Kosong('Belum ada paket peta yang cocok dengan filter.')
-          else
-            for (final (i, g) in diunduh.indexed)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(AppSpacing.page, 0, AppSpacing.page, AppSpacing.md),
-                child: i == 0
-                    ? GunungUnggulanCard(gunung: g, onTap: () => context.push(Routes.detailGunung(g.id)))
-                    : GunungRingkasCard(gunung: g, onTap: () => context.push(Routes.detailGunung(g.id))),
-              ),
-          const SizedBox(height: AppSpacing.md),
-
-          // ── Tersedia untuk diunduh ──
-          Padding(
-            padding: AppSpacing.pagePadding,
-            child: SectionHeader(
-              title: 'Tersedia untuk Diunduh',
-              badge: StatusChip(label: '${tersedia.length} Gunung'),
-              trailing: const Icon(Symbols.cloud_download, color: AppColors.inkVariant),
-            ),
-          ),
-          const SizedBox(height: 12),
-          if (tersedia.isEmpty)
-            const _Kosong('Tidak ada gunung lain yang cocok dengan filter.')
-          else
-            for (final g in tersedia)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(AppSpacing.page, 0, AppSpacing.page, AppSpacing.md),
-                child: GunungUnduhCard(gunung: g, onTap: () => context.push(Routes.detailGunung(g.id))),
-              ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm, AppSpacing.page, 0),
-            child: AppCard(
-              child: Row(
+      body: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.lg, AppSpacing.page, 0),
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Symbols.info, color: AppColors.inkVariant, size: 22),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Text(
-                      'Unduh paket peta selagi ada WiFi atau sinyal, sebelum keluar dari jangkauan seluler basecamp.',
-                      style: AppTypography.bodyMd.copyWith(height: 1.5),
-                    ),
+                  Text('Mau mendaki ke mana?', style: AppTypography.headlineLg.copyWith(fontSize: 28)),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${semua.length} gunung di ${semua.map((g) => g.pulau).toSet().length} pulau · '
+                    '${semua.where((g) => g.adaDataJalur).length} dengan jalur lengkap',
+                    style: AppTypography.bodyMd.copyWith(fontSize: 15),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  _KolomCari(
+                    ctrl: _ctrl,
+                    jumlahFilter: _filter.jumlahAktif,
+                    onUbah: (v) => setState(() => _cari = v),
+                    onHapus: () => setState(() {
+                      _ctrl.clear();
+                      _cari = '';
+                    }),
+                    onFilter: _bukaFilter,
+                    onCari: () {
+                      if (terfilter.isEmpty) _cariOsm();
+                    },
                   ),
                 ],
               ),
             ),
           ),
+          // Chip pulau dengan jumlah gunung (mengikuti kata kunci & filter).
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: 64,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(AppSpacing.page, 12, AppSpacing.page, 8),
+                itemCount: Katalog.pulau.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (_, i) {
+                  final p = Katalog.pulau[i];
+                  final n = p == 'Semua' ? cocok.length : cocok.where((g) => g.pulau == p).length;
+                  return _ChipPulau(label: p, jumlah: n, aktif: p == _pulau, onTap: () => setState(() => _pulau = p));
+                },
+              ),
+            ),
+          ),
+          if (menyaring || _pulau != 'Semua')
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpacing.page, 4, AppSpacing.page, 0),
+                child: Text(
+                  terfilter.isEmpty
+                      ? 'Tidak ada gunung di daftar yang cocok.'
+                      : '${terfilter.length} gunung cocok${_filter.urut == UrutGunung.rekomendasi ? '' : ' · urut ${_filter.urut.label.toLowerCase()}'}',
+                  style: AppTypography.labelMd.copyWith(color: AppColors.inkVariant, letterSpacing: 0),
+                ),
+              ),
+            ),
+          if (adaKata)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpacing.page, 10, AppSpacing.page, 0),
+                child: _KartuCariOsm(kata: _cari.trim(), menonjol: terfilter.isEmpty, onTap: _cariOsm),
+              ),
+            ),
+          if (jalurLengkap.isNotEmpty) ...[
+            const SliverToBoxAdapter(
+              child: _JudulBagian(
+                ikon: Symbols.verified,
+                judul: 'Jalur Lengkap',
+                isi: 'Navigasi pos, peringatan keluar jalur & cuaca per zona',
+              ),
+            ),
+            SliverList.separated(
+              itemCount: jalurLengkap.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 12),
+              itemBuilder: (_, i) => Padding(
+                padding: AppSpacing.pagePadding,
+                child: KartuJalurLengkap(gunung: jalurLengkap[i], onTap: () => _buka(jalurLengkap[i])),
+              ),
+            ),
+          ],
+          if (siapOffline.isNotEmpty) ...[
+            const SliverToBoxAdapter(
+              child: _JudulBagian(
+                ikon: Symbols.offline_pin,
+                judul: 'Siap Offline',
+                isi: 'Peta sudah tersimpan di perangkat',
+              ),
+            ),
+            SliverList.separated(
+              itemCount: siapOffline.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
+              itemBuilder: (_, i) => Padding(
+                padding: AppSpacing.pagePadding,
+                child: BarisGunung(gunung: siapOffline[i], onTap: () => _buka(siapOffline[i])),
+              ),
+            ),
+          ],
+          for (final p in urutanPulau) ...[
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: AppSpacing.pagePadding,
+                child: JudulPulau(pulau: perPulau ? p : 'Hasil', jumlah: kelompok[p]!.length),
+              ),
+            ),
+            SliverList.separated(
+              itemCount: kelompok[p]!.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
+              itemBuilder: (_, i) => Padding(
+                padding: AppSpacing.pagePadding,
+                child: BarisGunung(gunung: kelompok[p]![i], onTap: () => _buka(kelompok[p]![i])),
+              ),
+            ),
+          ],
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.lg, AppSpacing.page, AppSpacing.xl),
+              child: Text(
+                'Unduh paket peta selagi ada WiFi atau sinyal, sebelum keluar dari jangkauan seluler basecamp. '
+                'Gunung tak ada di daftar? Ketik namanya untuk mencari di OpenStreetMap.\n'
+                'Data gunung © kontributor OpenStreetMap.',
+                style: AppTypography.bodySm.copyWith(height: 1.5),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-class _PenyimpananCard extends ConsumerWidget {
-  const _PenyimpananCard();
+class _KolomCari extends StatelessWidget {
+  const _KolomCari({
+    required this.ctrl,
+    required this.jumlahFilter,
+    required this.onUbah,
+    required this.onHapus,
+    required this.onFilter,
+    required this.onCari,
+  });
+
+  final TextEditingController ctrl;
+  final int jumlahFilter;
+  final ValueChanged<String> onUbah;
+  final VoidCallback onHapus;
+  final VoidCallback onFilter;
+  final VoidCallback onCari;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: ctrl,
+      onChanged: onUbah,
+      onSubmitted: (_) => onCari(),
+      textInputAction: TextInputAction.search,
+      decoration: InputDecoration(
+        hintText: 'Cari gunung, kabupaten, atau provinsi...',
+        fillColor: AppColors.card,
+        prefixIcon: const Icon(Symbols.search, color: AppColors.inkVariant),
+        suffixIcon: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (ctrl.text.isNotEmpty)
+              IconButton(
+                tooltip: 'Hapus pencarian',
+                icon: const Icon(Symbols.close, color: AppColors.inkVariant),
+                onPressed: onHapus,
+              ),
+            IconButton(
+              tooltip: 'Filter',
+              onPressed: onFilter,
+              icon: Badge(
+                isLabelVisible: jumlahFilter > 0,
+                label: Text('$jumlahFilter'),
+                backgroundColor: AppColors.orange,
+                child: Icon(Symbols.tune, color: jumlahFilter > 0 ? AppColors.navy : AppColors.inkVariant),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Chip pulau: nama + jumlah gunung.
+class _ChipPulau extends StatelessWidget {
+  const _ChipPulau({required this.label, required this.jumlah, required this.aktif, required this.onTap});
+
+  final String label;
+  final int jumlah;
+  final bool aktif;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: aktif ? AppColors.navy : AppColors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadius.pill,
+        side: BorderSide(color: aktif ? AppColors.navy : AppColors.border),
+      ),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 0, 8, 0),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: AppTypography.labelMd.copyWith(
+                  fontSize: 14,
+                  letterSpacing: 0,
+                  color: aktif ? AppColors.white : AppColors.ink,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: aktif ? AppColors.white.withValues(alpha: 0.2) : AppColors.surfaceHigh,
+                  borderRadius: AppRadius.pill,
+                ),
+                child: Text(
+                  '$jumlah',
+                  style: AppTypography.labelMd.copyWith(
+                    fontSize: 12,
+                    letterSpacing: 0,
+                    color: aktif ? AppColors.white : AppColors.inkVariant,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _JudulBagian extends StatelessWidget {
+  const _JudulBagian({required this.ikon, required this.judul, required this.isi});
+
+  final IconData ikon;
+  final String judul;
+  final String isi;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.lg, AppSpacing.page, 10),
+      child: Row(
+        children: [
+          Icon(ikon, color: AppColors.navy, size: 22),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(judul, style: AppTypography.headlineSm),
+                Text(isi, style: AppTypography.bodySm),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _KartuCariOsm extends StatelessWidget {
+  const _KartuCariOsm({required this.kata, required this.menonjol, required this.onTap});
+
+  final String kata;
+  final bool menonjol;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: menonjol ? AppColors.orangeSoft.withValues(alpha: 0.6) : AppColors.card,
+      borderRadius: AppRadius.card,
+      child: ListTile(
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
+        leading: const Icon(Symbols.travel_explore, color: AppColors.navy),
+        title: Text(
+          menonjol ? 'Cari "$kata" di seluruh Indonesia' : 'Gunung lain tidak ada di daftar?',
+          style: AppTypography.titleMd.copyWith(fontSize: 15),
+        ),
+        subtitle: Text(
+          'Cari di OpenStreetMap (perlu internet) lalu tambahkan peta dasarnya.',
+          style: AppTypography.bodySm,
+        ),
+        trailing: const Icon(Symbols.chevron_right),
+        onTap: onTap,
+      ),
+    );
+  }
+}
+
+/// Pil penyimpanan ringkas di header: ruang yang dipakai paket peta offline.
+class _PenyimpananPill extends ConsumerWidget {
+  const _PenyimpananPill();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final terpakai = ref.watch(penyimpananTerpakaiProvider);
     final total = ref.watch(totalPenyimpananMbProvider);
-    final sisaGb = (total - terpakai) / 1024;
-    return AppCard.white(
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: AppColors.navySoft,
-                  borderRadius: BorderRadius.circular(AppRadius.base),
-                ),
-                child: const Icon(Symbols.sd_storage, color: AppColors.navy, size: 20),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Penyimpanan Peta Offline',
-                  style: AppTypography.labelMd.copyWith(fontSize: 14, color: AppColors.ink, letterSpacing: 0),
-                ),
-              ),
-              StatusChip(label: 'Sisa ${Fmt.desimal(sisaGb, 2)} GB'),
-            ],
-          ),
-          const SizedBox(height: 14),
-          ClipRRect(
-            borderRadius: AppRadius.pill,
-            child: LinearProgressIndicator(value: terpakai / total, minHeight: 8),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Text('$terpakai MB terpakai', style: AppTypography.bodySm.w(500)),
-              const Spacer(),
-              Text('Total ${total ~/ 1024} GB', style: AppTypography.bodySm.w(500)),
-            ],
-          ),
-        ],
+    return Tooltip(
+      message: 'Penyimpanan peta offline: $terpakai MB dari ${total ~/ 1024} GB',
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: const BoxDecoration(color: AppColors.surfaceHigh, borderRadius: AppRadius.pill),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Symbols.sd_storage, size: 16, color: AppColors.inkVariant),
+            const SizedBox(width: 4),
+            Text(
+              '${Fmt.desimal(terpakai.toDouble(), 0)} MB',
+              style: AppTypography.labelMd.copyWith(color: AppColors.inkVariant, letterSpacing: 0),
+            ),
+          ],
+        ),
       ),
     );
   }
-}
-
-class _Kosong extends StatelessWidget {
-  const _Kosong(this.teks);
-
-  final String teks;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(AppSpacing.page, 0, AppSpacing.page, AppSpacing.md),
-    child: Text(teks, style: AppTypography.bodyMd),
-  );
 }

@@ -6,8 +6,10 @@ import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:ropreny_maps/core/geo/geo.dart';
+import 'package:ropreny_maps/core/sensors/baterai_service.dart';
 import 'package:ropreny_maps/core/sensors/sensor_services.dart';
 import 'package:ropreny_maps/data/db/database.dart';
+import 'package:ropreny_maps/features/darurat/sinyal_sos.dart';
 import 'package:ropreny_maps/data/models/gunung.dart';
 import 'package:ropreny_maps/features/peta/map/peta_offline_service.dart';
 import 'package:ropreny_maps/features/peta/map/peta_jalur_map.dart';
@@ -41,6 +43,29 @@ class FakeLokasiService implements LokasiService {
 
   @override
   Future<void> bukaPengaturan() async {}
+}
+
+class FakeBateraiService implements BateraiService {
+  FakeBateraiService({this.level = 80});
+
+  int level;
+
+  @override
+  Stream<BacaanBaterai> aliran() => Stream.value((level: level, mengisi: false));
+}
+
+class FakeAlatSinyal implements AlatSinyal {
+  bool senterNyala = false;
+  bool peluitBunyi = false;
+
+  @override
+  Future<bool> adaSenter() async => true;
+
+  @override
+  Future<void> senter(bool nyala) async => senterNyala = nyala;
+
+  @override
+  Future<void> peluit(bool bunyi) async => peluitBunyi = bunyi;
 }
 
 class FakeKompasService implements KompasService {
@@ -80,6 +105,38 @@ AppDatabase databaseUji() => AppDatabase(NativeDatabase.memory());
 
 /// Jawaban Open-Meteo tiruan untuk 3 lokasi.
 http.Client httpUji() => MockClient((req) async {
+  if (req.url.host == 'nominatim.openstreetmap.org') {
+    return http.Response(
+      jsonEncode([
+        {
+          'osm_type': 'node',
+          'osm_id': 123,
+          'category': 'natural',
+          'type': 'volcano',
+          'name': 'Tangkuban Parahu',
+          'lat': '-6.7596',
+          'lon': '107.6098',
+          'address': {'state': 'Jawa Barat', 'county': 'Bandung Barat'},
+          'extratags': {'ele': '2084'},
+        },
+        {
+          'osm_type': 'way',
+          'osm_id': 9,
+          'category': 'highway',
+          'type': 'residential',
+          'name': 'Jalan Tangkuban Parahu',
+          'lat': '-7.0',
+          'lon': '110.0',
+          'address': {'state': 'Jawa Tengah'},
+        },
+      ]),
+      200,
+      headers: {'content-type': 'application/json; charset=utf-8'},
+    );
+  }
+  if (req.url.path == '/v1/elevation') {
+    return http.Response(jsonEncode({'elevation': [3100.0]}), 200);
+  }
   final jam = [for (var i = 0; i < 48; i++) DateTime.now().add(Duration(hours: i)).toIso8601String().substring(0, 16)];
   Map<String, dynamic> lokasi(double suhu) => {
     'current': {

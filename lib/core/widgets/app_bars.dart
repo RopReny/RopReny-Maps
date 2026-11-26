@@ -71,3 +71,18 @@ class SectionHeader extends StatelessWidget {
     );
   }
 }
+
+/// Logo garis RopReny Maps (aset gambar), dipakai di header.
+class LogoRopReny extends StatelessWidget {
+  const LogoRopReny({super.key, this.tinggi = 20});
+
+  final double tinggi;
+
+  @override
+  Widget build(BuildContext context) => Image.asset(
+    'assets/images/logo_mark.png',
+    height: tinggi,
+    semanticLabel: 'Logo RopReny Maps',
+    filterQuality: FilterQuality.medium,
+  );
+}

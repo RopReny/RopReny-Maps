@@ -43,3 +43,11 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Sisa test golden yang gagal (dibuat ulang otomatis)
+test/failures/
+
+# Kunci penandatanganan rilis Android — JANGAN di-push
+android/key.properties
+*.jks
+*.keystore

@@ -171,7 +171,16 @@ final navigasiProvider = Provider<NavState?>((ref) {
   if (berikut != null) {
     jarakPos = berikut.sepanjangM - proj.sepanjang;
     naikPos = elev == null ? null : berikut.pos.elevasi - elev;
-    bearingPos = Geo.bearing(posisi.titik, berikut.pos.lokasi!);
+    // Arah mengikuti kelokan jalur: bidik titik ±40 m di depan pada jalur, bukan garis lurus ke pos.
+    bearingPos = Geo.bearing(
+      posisi.titik,
+      Geo.titikBidik(
+        jalur.garis,
+        sepanjang: proj.sepanjang,
+        target: berikut.sepanjangM,
+        jarakKeGaris: proj.jarakKeGaris,
+      ),
+    );
     // Kecepatan rata-rata rekaman, atau 4 km/j; ditambah aturan Naismith: +1 menit tiap 10 m naik.
     final v = rekaman.kecepatanRata > 0.3 ? rekaman.kecepatanRata : 1.1;
     final naikDetik = (naikPos ?? 0) > 0 ? naikPos! * 6 : 0;

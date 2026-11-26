@@ -7,7 +7,9 @@ import '../../features/navigasi/sensor_providers.dart';
 import '../router/routes.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
+import '../../features/peta/widgets/keselamatan_widgets.dart';
 import '../theme/app_typography.dart';
+import 'app_bars.dart';
 
 /// Header layar tab (09, 12, 13, 14, 15, 18): logo oranye, judul, dan status GPS — seragam di semua tab.
 class TabAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -29,7 +31,7 @@ class TabAppBar extends StatelessWidget implements PreferredSizeWidget {
       titleSpacing: AppSpacing.page,
       title: Row(
         children: [
-          const Icon(Symbols.landscape, color: AppColors.orange, size: 26, weight: 600),
+          const LogoRopReny(tinggi: 20),
           const SizedBox(width: 8),
           Flexible(
             child: Text(
@@ -41,7 +43,8 @@ class TabAppBar extends StatelessWidget implements PreferredSizeWidget {
         ],
       ),
       actions: [
-        status ?? const SatelitPill(),
+        status ??
+            const Row(mainAxisSize: MainAxisSize.min, children: [SatelitPill(), SizedBox(width: 6), BateraiPill()]),
         const SizedBox(width: AppSpacing.page),
       ],
       bottom: const PreferredSize(preferredSize: Size.fromHeight(1), child: Divider(height: 1)),

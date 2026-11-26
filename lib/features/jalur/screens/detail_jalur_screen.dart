@@ -19,6 +19,7 @@ import '../../../data/providers.dart';
 import '../bagikan_teks.dart';
 import '../rencana_state.dart';
 import '../widgets/pos_timeline.dart';
+import '../../peta/widgets/keselamatan_widgets.dart' show bukaRuteBasecamp;
 
 /// Layar 06 — Detail Jalur.
 class DetailJalurScreen extends ConsumerWidget {
@@ -136,6 +137,15 @@ class DetailJalurScreen extends ConsumerWidget {
               ],
             ),
           ),
+          if (jalur.pos.firstOrNull?.lokasi != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            SoftButton(
+              label: 'Rute Jalan ke Basecamp ${jalur.basecamp.nama}',
+              icon: Symbols.directions_car,
+              expand: true,
+              onPressed: () => bukaRuteBasecamp(context, jalur.pos.first.lokasi!),
+            ),
+          ],
         ],
       ),
       bottomNavigationBar: BottomActionBar(

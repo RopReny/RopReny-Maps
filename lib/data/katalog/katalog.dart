@@ -2,6 +2,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/geo/geo.dart';
 import '../models/gunung.dart';
+import 'katalog_peta_dasar.dart';
 import '../models/jalur.dart';
 
 /// Katalog bawaan aplikasi: daftar gunung, jalur, dan pos.
@@ -72,9 +73,44 @@ abstract final class Katalog {
       status: StatusPaket.tersedia,
       jumlahJalur: 0,
     ),
+    // Gunung pendakian populer lain (peta dasar, tanpa data jalur).
+    ...gunungPetaDasar,
   ];
 
-  static const pulau = ['Semua', 'Sulawesi', 'Jawa', 'Sumatra', 'Nusa Tenggara'];
+  static const pulau = [
+    'Semua',
+    'Sulawesi',
+    'Jawa',
+    'Sumatra',
+    'Bali',
+    'Nusa Tenggara',
+    'Kalimantan',
+    'Maluku',
+    'Papua',
+  ];
+
+  /// Pulau/kelompok untuk nama provinsi (dipakai gunung tambahan dari OpenStreetMap).
+  static String pulauDariProvinsi(String provinsi) {
+    final p = provinsi.toLowerCase();
+    if (p.contains('sulawesi') || p.contains('gorontalo')) return 'Sulawesi';
+    if (p.contains('jawa') || p.contains('jakarta') || p.contains('banten') || p.contains('yogyakarta')) return 'Jawa';
+    if (p.contains('sumatera') ||
+        p.contains('sumatra') ||
+        p.contains('aceh') ||
+        p.contains('riau') ||
+        p.contains('jambi') ||
+        p.contains('bengkulu') ||
+        p.contains('lampung') ||
+        p.contains('bangka')) {
+      return 'Sumatra';
+    }
+    if (p.contains('bali')) return 'Bali';
+    if (p.contains('nusa tenggara')) return 'Nusa Tenggara';
+    if (p.contains('kalimantan')) return 'Kalimantan';
+    if (p.contains('maluku')) return 'Maluku';
+    if (p.contains('papua')) return 'Papua';
+    return 'Lainnya';
+  }
 
   static const totalPenyimpananMb = 2048;
 

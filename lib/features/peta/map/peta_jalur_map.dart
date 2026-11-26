@@ -16,6 +16,7 @@ import '../../../data/providers.dart';
 import '../../navigasi/navigasi_provider.dart';
 import '../../navigasi/rekaman_notifier.dart';
 import '../../navigasi/sensor_providers.dart';
+import '../../navigasi/tujuan_provider.dart';
 import '../peta_state.dart';
 import '../widgets/peta_skematik.dart';
 import 'penanda_peta.dart';
@@ -47,7 +48,6 @@ final petaBuilderProvider = Provider<Widget Function(String gunungId, PetaKontro
 
 String _hex(Color c) => '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
 
-
 /// Peta MapLibre (tile vektor OpenFreeMap, tersedia offline setelah paket diunduh)
 /// dengan lapisan jalur A/B/C, pos, jejak rekaman, dan waypoint pribadi.
 class PetaJalurMap extends ConsumerStatefulWidget {
@@ -77,6 +77,7 @@ class _PetaJalurMapState extends ConsumerState<PetaJalurMap> {
     await c.addGeoJsonSource('jejak', _fc([]));
     await c.addGeoJsonSource('pos', _fc([]));
     await c.addGeoJsonSource('waypoint', _fc([]));
+    await c.addGeoJsonSource('tujuan', _fc([]));
 
     // Jalur alternatif: putus-putus, transparan.
     await c.addLineLayer(
@@ -115,6 +116,25 @@ class _PetaJalurMapState extends ConsumerState<PetaJalurMap> {
       'jejak',
       const ml.LineLayerProperties(lineColor: '#F57C00', lineWidth: 4.5, lineCap: 'round', lineJoin: 'round'),
     );
+    // Garis arah ke tujuan bebas (titik / kembali lewat jejak): oranye putus-putus.
+    await c.addLineLayer(
+      'tujuan',
+      'tujuan-garis',
+      const ml.LineLayerProperties(lineColor: '#F57C00', lineWidth: 3, lineDasharray: [1.5, 1.5], lineCap: 'round'),
+      filter: ['==', '\$type', 'LineString'],
+    );
+    await c.addCircleLayer(
+      'tujuan',
+      'tujuan-titik',
+      const ml.CircleLayerProperties(
+        circleRadius: 9,
+        circleColor: '#F57C00',
+        circleStrokeColor: '#FFFFFF',
+        circleStrokeWidth: 3,
+      ),
+      filter: ['==', '\$type', 'Point'],
+    );
+
     // Ikon penanda: basecamp, pos, mata air, simpang, puncak, titik pribadi.
     final rasio = mounted ? MediaQuery.devicePixelRatioOf(context) : 3.0;
     for (final g in semuaGayaPenanda()) {
@@ -167,7 +187,37 @@ class _PetaJalurMapState extends ConsumerState<PetaJalurMap> {
     for (final p in g) [p.lon, p.lat],
   ];
 
+  Future<void> _perbaruiTujuan(NavTujuan? n) async {
+    final c = _c;
+    if (c == null || !_gayaSiap) return;
+    await c.setGeoJsonSource(
+      'tujuan',
+      _fc([
+        if (n != null)
+          {
+            'type': 'Feature',
+            'properties': <String, dynamic>{},
+            'geometry': {
+              'type': 'LineString',
+              // Mengikuti kelokan jalur/jejak sampai tujuan (garis lurus hanya untuk tujuan titik).
+              'coordinates': _koord(n.garisPandu),
+            },
+          },
+        if (n != null)
+          {
+            'type': 'Feature',
+            'properties': <String, dynamic>{},
+            'geometry': {
+              'type': 'Point',
+              'coordinates': [n.akhir.lon, n.akhir.lat],
+            },
+          },
+      ]),
+    );
+  }
+
   Future<void> _perbaruiSemua() async {
+    await _perbaruiTujuan(ref.read(navTujuanProvider));
     await _perbaruiJalur();
     await _perbaruiJejak(ref.read(rekamanProvider).jejak);
     await _perbaruiWaypoint(ref.read(waypointDbProvider).value ?? const []);
@@ -269,6 +319,7 @@ class _PetaJalurMapState extends ConsumerState<PetaJalurMap> {
     ref.listen(jalurImporProvider, (_, _) => _perbaruiJalur());
     ref.listen(rekamanProvider.select((r) => r.jejak), (_, j) => _perbaruiJejak(j));
     ref.listen(waypointDbProvider, (_, w) => _perbaruiWaypoint(w.value ?? const []));
+    ref.listen(navTujuanProvider, (_, n) => _perbaruiTujuan(n));
     ref.listen(ikutiArahProvider, (_, ikuti) {
       _c?.updateMyLocationTrackingMode(
         ikuti ? ml.MyLocationTrackingMode.trackingCompass : ml.MyLocationTrackingMode.tracking,

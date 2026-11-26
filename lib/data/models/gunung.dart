@@ -47,6 +47,34 @@ class Gunung {
 
   bool get siapOffline => status == StatusPaket.diunduh;
 
+  /// Ditambahkan pengguna dari pencarian OpenStreetMap (bukan katalog bawaan).
+  bool get dariOsm => id.startsWith('osm-');
+
+  /// Disimpan untuk gunung tambahan pengguna (status paket dibaca ulang dari MapLibre).
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'nama': nama,
+    'provinsi': provinsi,
+    'wilayah': wilayah,
+    'pulau': pulau,
+    'ketinggian': ketinggian,
+    'mb': ukuranPaketMb,
+    'lat': pusat.lat,
+    'lon': pusat.lon,
+  };
+
+  factory Gunung.fromJson(Map<String, dynamic> j) => Gunung(
+    id: j['id'] as String,
+    nama: j['nama'] as String,
+    provinsi: j['provinsi'] as String,
+    wilayah: j['wilayah'] as String,
+    pulau: j['pulau'] as String,
+    ketinggian: j['ketinggian'] as int,
+    ukuranPaketMb: j['mb'] as int? ?? 8,
+    status: StatusPaket.tersedia,
+    pusat: LatLon((j['lat'] as num).toDouble(), (j['lon'] as num).toDouble()),
+  );
+
   Gunung copyWith({StatusPaket? status, double? progres, int? ukuranPaketMb}) => Gunung(
     id: id,
     nama: nama,

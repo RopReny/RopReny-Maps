@@ -18,6 +18,7 @@ import '../../../data/providers.dart';
 import '../../jalur/rencana_state.dart';
 import '../../navigasi/navigasi_provider.dart';
 import '../../navigasi/sensor_providers.dart';
+import '../sinyal_sos.dart';
 
 /// Layar 16 — Darurat SOS: koordinat SAR, SMS lokasi, kontak evakuasi, protokol bertahan hidup.
 class DaruratScreen extends ConsumerWidget {
@@ -115,6 +116,8 @@ class DaruratScreen extends ConsumerWidget {
                     }
                   },
                 ),
+                const SizedBox(height: AppSpacing.md),
+                const _KartuAlatSinyal(),
                 const SizedBox(height: AppSpacing.md),
                 _Kartu(
                   child: Column(
@@ -275,6 +278,101 @@ class _Kartu extends StatelessWidget {
     ),
     child: child,
   );
+}
+
+/// Senter SOS & peluit SOS: sinyal darurat yang bekerja tanpa sinyal seluler.
+class _KartuAlatSinyal extends ConsumerWidget {
+  const _KartuAlatSinyal();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(sinyalSosProvider);
+    final n = ref.read(sinyalSosProvider.notifier);
+
+    Widget tombol({
+      required bool aktif,
+      required IconData ikon,
+      required String judul,
+      required String isi,
+      required VoidCallback onTap,
+    }) => Expanded(
+      child: Material(
+        color: aktif ? AppColors.red : AppColors.redSoft,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(ikon, color: aktif ? AppColors.white : AppColors.red, size: 30, fill: aktif ? 1 : 0),
+                const SizedBox(height: 8),
+                Text(
+                  aktif ? 'Matikan' : judul,
+                  style: AppTypography.titleMd.copyWith(color: aktif ? AppColors.white : AppColors.red),
+                ),
+                Text(
+                  aktif ? 'Sedang aktif · pola SOS' : isi,
+                  style: AppTypography.bodySm.copyWith(color: aktif ? AppColors.white : AppColors.ink),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    return _Kartu(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Sinyal Tanpa Pulsa', style: AppTypography.titleMd.copyWith(fontSize: 17)),
+          const SizedBox(height: 2),
+          Text(
+            'Pola SOS internasional (··· ––– ···) agar tim SAR yang mendekat bisa melihat & mendengarmu.',
+            style: AppTypography.bodySm,
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              tombol(
+                aktif: s.senter,
+                ikon: Symbols.flashlight_on,
+                judul: 'Senter SOS',
+                isi: 'Lampu kilat berkedip',
+                onTap: () async {
+                  HapticFeedback.mediumImpact();
+                  final ok = await n.senter(!s.senter);
+                  if (!ok && context.mounted) {
+                    ScaffoldMessenger.of(
+                      context,
+                    ).showSnackBar(const SnackBar(content: Text('Lampu kilat tidak tersedia di perangkat ini.')));
+                  }
+                },
+              ),
+              const SizedBox(width: 10),
+              tombol(
+                aktif: s.peluit,
+                ikon: Symbols.campaign,
+                judul: 'Peluit SOS',
+                isi: 'Bunyi keras berulang',
+                onTap: () {
+                  HapticFeedback.mediumImpact();
+                  n.peluit(!s.peluit);
+                },
+              ),
+            ],
+          ),
+          if (s.peluit) ...[
+            const SizedBox(height: 8),
+            Text('Naikkan volume media ke maksimal.', style: AppTypography.bodySm.copyWith(color: AppColors.red)),
+          ],
+        ],
+      ),
+    );
+  }
 }
 
 class _KartuKoordinat extends ConsumerWidget {

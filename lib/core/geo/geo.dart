@@ -52,6 +52,53 @@ abstract final class Geo {
     return t;
   }
 
+  /// Titik pada [garis] sejauh [jarak] meter dari titik pertama (dijepit ke ujung garis).
+  static LatLon titikPada(List<LatLon> garis, double jarak) {
+    if (jarak <= 0) return garis.first;
+    var sisa = jarak;
+    for (var i = 0; i < garis.length - 1; i++) {
+      final a = garis[i], b = garis[i + 1];
+      final d = Geo.jarak(a, b);
+      if (sisa <= d) {
+        final t = d == 0 ? 0.0 : sisa / d;
+        return LatLon(a.lat + (b.lat - a.lat) * t, a.lon + (b.lon - a.lon) * t);
+      }
+      sisa -= d;
+    }
+    return garis.last;
+  }
+
+  /// Potongan [garis] di antara jarak [dari] dan [ke] (m dari awal garis); urutan mengikuti dari → ke.
+  static List<LatLon> potong(List<LatLon> garis, double dari, double ke) {
+    final mundur = ke < dari;
+    final (s0, s1) = mundur ? (ke, dari) : (dari, ke);
+    final hasil = <LatLon>[titikPada(garis, s0)];
+    var tempuh = 0.0;
+    for (var i = 1; i < garis.length; i++) {
+      tempuh += jarak(garis[i - 1], garis[i]);
+      if (tempuh > s0 && tempuh < s1) hasil.add(garis[i]);
+    }
+    hasil.add(titikPada(garis, s1));
+    return mundur ? hasil.reversed.toList() : hasil;
+  }
+
+  /// Titik bidik untuk berjalan menyusuri [garis] dari posisi berjarak [sepanjang] menuju [target]
+  /// (jarak sepanjang garis): ±[pandang] meter di depan, tidak melewati target.
+  /// Bila pendaki jauh dari garis (> [ambangLuar] m), bidik titik terdekat pada garis dulu.
+  static LatLon titikBidik(
+    List<LatLon> garis, {
+    required double sepanjang,
+    required double target,
+    required double jarakKeGaris,
+    double pandang = 40,
+    double ambangLuar = 60,
+  }) {
+    if (jarakKeGaris > ambangLuar) return titikPada(garis, sepanjang);
+    final arah = target >= sepanjang ? 1 : -1;
+    final s = sepanjang + arah * pandang;
+    return titikPada(garis, arah > 0 ? (s > target ? target : s) : (s < target ? target : s));
+  }
+
   /// Proyeksi titik ke polyline: jarak tegak lurus terdekat (m) dan
   /// jarak sepanjang garis dari titik awal ke proyeksi itu (m).
   static ({double jarakKeGaris, double sepanjang, int segmen}) proyeksi(LatLon p, List<LatLon> garis) {

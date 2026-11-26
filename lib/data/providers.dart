@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -60,7 +61,47 @@ class DaftarGunungNotifier extends Notifier<List<Gunung>> {
       }
     });
     Future.microtask(_muatStatus);
-    return ref.read(gunungRepositoryProvider).semuaGunung();
+    return [...ref.read(gunungRepositoryProvider).semuaGunung(), ..._bacaKustom()];
+  }
+
+  static const _kunciKustom = 'gunung.kustom';
+
+  /// Gunung tambahan pengguna dari pencarian OpenStreetMap (hanya peta dasar, tanpa data jalur).
+  List<Gunung> _bacaKustom() {
+    final s = ref.read(sharedPreferencesProvider).getString(_kunciKustom);
+    if (s == null) return const [];
+    try {
+      return [for (final j in jsonDecode(s) as List) Gunung.fromJson(j as Map<String, dynamic>)];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  void _simpanKustom() => ref
+      .read(sharedPreferencesProvider)
+      .setString(
+        _kunciKustom,
+        jsonEncode([
+          for (final g in state)
+            if (g.dariOsm) g.toJson(),
+        ]),
+      );
+
+  /// Menambahkan gunung dari OpenStreetMap; tidak menggandakan bila sudah ada.
+  void tambahKustom(Gunung g) {
+    if (state.any((x) => x.id == g.id)) return;
+    state = [...state, g];
+    _simpanKustom();
+  }
+
+  /// Menghapus gunung tambahan (beserta paket peta offline-nya bila ada).
+  Future<void> hapusKustom(String id) async {
+    await hapus(id);
+    state = [
+      for (final g in state)
+        if (g.id != id) g,
+    ];
+    _simpanKustom();
   }
 
   Future<void> _muatStatus() async {

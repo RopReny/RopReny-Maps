@@ -13,7 +13,9 @@ import '../../navigasi/navigasi_provider.dart';
 import '../../navigasi/sensor_providers.dart';
 import '../map/peta_jalur_map.dart';
 import '../peta_state.dart';
+import '../../navigasi/tujuan_provider.dart';
 import '../widgets/jenis_peta_sheet.dart';
+import '../widgets/keselamatan_widgets.dart';
 import '../widgets/kompas_peta.dart';
 import '../widgets/map_controls.dart';
 import '../widgets/navigasi_info.dart';
@@ -66,6 +68,7 @@ class _PetaLayarPenuhScreenState extends ConsumerState<PetaLayarPenuhScreen> {
                     child: MapControls(
                       onLayers: () => showJenisPetaSheet(context),
                       onLokasi: _kontroler.pusatkan,
+                      onTujuan: () => showPilihTujuanSheet(context, ref),
                       onLayarPenuh: _keluar,
                       layarPenuh: true,
                     ),
@@ -101,12 +104,16 @@ class _PanelRingkas extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final tujuan = ref.watch(navTujuanProvider);
+    final namaTujuan = ref.watch(tujuanProvider)?.nama;
     final nav = ref.watch(navigasiProvider);
     final jalur = ref.watch(jalurAktifProvider);
     final elevasi = ref.watch(ketinggianProvider).meter ?? ref.watch(posisiProvider).value?.elevasi;
     final berikut = nav?.posBerikut;
 
-    final judul = jalur == null
+    final judul = namaTujuan != null
+        ? 'Ke $namaTujuan'
+        : jalur == null
         ? 'Belum memilih jalur'
         : nav == null
         ? 'Menunggu posisi GPS…'
@@ -114,8 +121,13 @@ class _PanelRingkas extends ConsumerWidget {
         ? 'Tiba di ${jalur.turun ? 'basecamp' : 'puncak'}'
         : 'Menuju ${berikut.pos.nama}';
     final detail = [
-      if (nav?.jarakKePosM != null) Fmt.km(nav!.jarakKePosM! / 1000),
-      if (nav?.etaKePos != null) formatEta(nav!.etaKePos!),
+      if (tujuan != null) ...[
+        Fmt.km(tujuan.jarakM / 1000),
+        formatEta(tujuan.eta),
+      ] else ...[
+        if (nav?.jarakKePosM != null) Fmt.km(nav!.jarakKePosM! / 1000),
+        if (nav?.etaKePos != null) formatEta(nav!.etaKePos!),
+      ],
       if (elevasi != null) '${Fmt.ribuan(elevasi.round())} mdpl',
     ].join(' · ');
 

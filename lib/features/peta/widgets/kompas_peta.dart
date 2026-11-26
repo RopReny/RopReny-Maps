@@ -7,6 +7,7 @@ import '../../../core/router/routes.dart';
 import '../../kompas/widgets/compass_dial.dart';
 import '../../navigasi/navigasi_provider.dart';
 import '../../navigasi/sensor_providers.dart';
+import '../../navigasi/tujuan_provider.dart';
 import '../peta_state.dart';
 
 /// Kompas mini di atas peta, tersambung ke sensor & navigasi.
@@ -18,7 +19,8 @@ class KompasPeta extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ikutiArah = ref.watch(ikutiArahProvider);
     final arah = ref.watch(arahProvider).value ?? ref.watch(posisiProvider).value?.arahGerak;
-    final target = ref.watch(navigasiProvider.select((n) => n?.bearingKePos));
+    final tujuan = ref.watch(navTujuanProvider.select((n) => n?.bearing));
+    final target = tujuan ?? ref.watch(navigasiProvider.select((n) => n?.bearingKePos));
     return MiniCompass(
       heading: arah ?? 0,
       target: target ?? 0,
@@ -27,7 +29,7 @@ class KompasPeta extends ConsumerWidget {
         HapticFeedback.selectionClick();
         ref.read(ikutiArahProvider.notifier).toggle();
       },
-      onLongPress: () => context.go(Routes.kompas),
+      onLongPress: () => context.push(Routes.kompas),
     );
   }
 }

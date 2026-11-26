@@ -18,6 +18,8 @@ import '../../navigasi/sensor_providers.dart';
 import '../map/peta_jalur_map.dart';
 import '../peta_state.dart';
 import '../widgets/jenis_peta_sheet.dart';
+import '../../navigasi/tujuan_provider.dart';
+import '../widgets/keselamatan_widgets.dart';
 import '../widgets/kompas_peta.dart';
 import '../widgets/map_controls.dart';
 import '../widgets/tandai_titik_sheet.dart';
@@ -129,17 +131,14 @@ class _PetaNavigasiScreenState extends ConsumerState<PetaNavigasiScreen> {
             child: Stack(
               children: [
                 Positioned.fill(child: ref.watch(petaBuilderProvider)(_gunungId, _kontroler)),
-                Positioned(
-                  left: 12,
-                  top: 12,
-                  child: const KompasPeta(),
-                ),
+                Positioned(left: 12, top: 12, child: const KompasPeta()),
                 Positioned(
                   right: 12,
                   top: 12,
                   child: MapControls(
                     onLayers: () => showJenisPetaSheet(context),
                     onLokasi: _kontroler.pusatkan,
+                    onTujuan: () => showPilihTujuanSheet(context, ref),
                     onLayarPenuh: () => context.push(Routes.petaLayarPenuh),
                   ),
                 ),
@@ -151,9 +150,15 @@ class _PetaNavigasiScreenState extends ConsumerState<PetaNavigasiScreen> {
             padding: EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, 0),
             child: TelemetriStrip(),
           ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(AppSpacing.page, 10, AppSpacing.page, 0),
+            child: StripWaktuTerang(),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, 0),
-            child: TargetPosCard(onTap: () => context.go(Routes.jalur)),
+            child: ref.watch(tujuanProvider) != null
+                ? const TujuanCard()
+                : TargetPosCard(onTap: () => context.go(Routes.jalur)),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, 0),

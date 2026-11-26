@@ -22,7 +22,6 @@ class GayaPenanda {
   final bool pin;
 }
 
-
 /// Penanda titik resmi jalur. Pos biasa memakai warna jalurnya (A/B/C).
 GayaPenanda gayaPos(JenisPos jenis, String kodeJalur) => switch (jenis) {
   JenisPos.basecamp => const GayaPenanda('ik-basecamp', Symbols.cabin, AppColors.green, 'Basecamp'),

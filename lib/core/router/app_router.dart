@@ -15,6 +15,7 @@ import '../../features/onboarding/onboarding_state.dart';
 import '../../features/onboarding/screens/izin_lokasi_screen.dart';
 import '../../features/onboarding/screens/onboarding_screen.dart';
 import '../../features/pendakian/screens/ringkasan_screen.dart';
+import '../../features/persiapan/screens/perlengkapan_screen.dart';
 import '../../features/peta/screens/peta_layar_penuh_screen.dart';
 import '../../features/peta/screens/peta_navigasi_screen.dart';
 import '../../features/peta/screens/peta_peringatan_screen.dart';
@@ -91,7 +92,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [GoRoute(path: Routes.jalur, builder: (_, _) => const JalurScreen())],
           ),
           StatefulShellBranch(
-            routes: [GoRoute(path: Routes.kompas, builder: (_, _) => const KompasScreen())],
+            routes: [GoRoute(path: Routes.perlengkapan, builder: (_, _) => const PerlengkapanScreen())],
           ),
           StatefulShellBranch(
             routes: [GoRoute(path: Routes.cuaca, builder: (_, _) => const CuacaScreen())],
@@ -116,6 +117,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       // ── Layar penuh di luar shell ──────────────────────────────────
       GoRoute(path: Routes.darurat, parentNavigatorKey: _rootKey, builder: (_, _) => const DaruratScreen()),
+      GoRoute(path: Routes.kompas, parentNavigatorKey: _rootKey, builder: (_, _) => const KompasScreen()),
       GoRoute(
         path: Routes.petaLayarPenuh,
         parentNavigatorKey: _rootKey,

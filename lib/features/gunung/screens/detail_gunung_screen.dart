@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -9,6 +10,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_bars.dart';
+import '../../../core/widgets/bottom_action_bar.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/cards.dart';
 import '../../../core/widgets/chips.dart';
@@ -17,16 +19,45 @@ import '../../../data/models/jalur.dart';
 import '../../../data/providers.dart';
 import '../../cuaca/cuaca_service.dart';
 import '../../jalur/bagikan_teks.dart';
+import '../../jalur/rencana_state.dart';
 import '../widgets/gunung_cards.dart';
 
 /// Layar 05 — Detail Gunung.
-class DetailGunungScreen extends ConsumerWidget {
+class DetailGunungScreen extends ConsumerStatefulWidget {
   const DetailGunungScreen({super.key, required this.gunungId});
 
   final String gunungId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DetailGunungScreen> createState() => _DetailGunungScreenState();
+}
+
+class _DetailGunungScreenState extends ConsumerState<DetailGunungScreen> {
+  String get gunungId => widget.gunungId;
+
+  /// Jalur yang sedang dipilih di layar ini (belum tentu sudah dipakai).
+  late String? _dipilih = () {
+    final r = ref.read(rencanaProvider);
+    return r?.gunungId == gunungId ? r!.naikId : null;
+  }();
+
+  void _gunakan(Jalur j, Gunung gunung) {
+    HapticFeedback.mediumImpact();
+    ref.read(rencanaProvider.notifier).atur(RencanaPendakian(gunungId: gunungId, naikId: j.id, turunId: j.id));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          gunung.siapOffline
+              ? '${j.namaLengkap} dipakai untuk navigasi.'
+              : '${j.namaLengkap} dipakai. Paket peta belum diunduh — peta hanya tampil selama ada sinyal.',
+        ),
+      ),
+    );
+    context.go(Routes.peta);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final gunung = ref.watch(gunungProvider(gunungId));
     if (gunung == null) {
       return const Scaffold(
@@ -35,6 +66,8 @@ class DetailGunungScreen extends ConsumerWidget {
       );
     }
     final jalur = ref.watch(jalurGunungProvider(gunungId));
+    final rencana = ref.watch(rencanaProvider);
+    final pilihan = jalur.where((j) => j.id == _dipilih).firstOrNull;
 
     return Scaffold(
       backgroundColor: AppColors.white,
@@ -70,13 +103,13 @@ class DetailGunungScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.lg + 4),
           Padding(
             padding: AppSpacing.pagePadding,
-            child: SectionHeader(
-              title: 'Pilihan Jalur Pendakian',
-              subtitle: jalur.isEmpty
-                  ? 'Belum ada jalur yang dipetakan'
-                  : 'Pilih jalur yang akan kamu lalui untuk memulai navigasi',
-              trailing: const Icon(Symbols.hiking, color: AppColors.navy),
-            ),
+            child: jalur.isEmpty
+                ? const SectionHeader(
+                    title: 'Pilihan Jalur Pendakian',
+                    subtitle: 'Belum ada jalur yang dipetakan',
+                    trailing: Icon(Symbols.hiking, color: AppColors.navy),
+                  )
+                : _LangkahPilihJalur(jumlah: jalur.length, sudahDipilih: _dipilih != null),
           ),
           const SizedBox(height: AppSpacing.md),
           if (jalur.isEmpty)
@@ -90,10 +123,44 @@ class DetailGunungScreen extends ConsumerWidget {
                     'Kamu bisa mengimpor GPX jalur di tab Jalur setelah data tersedia.',
               ),
             ),
+          if (gunung.dariOsm) ...[
+            const SizedBox(height: AppSpacing.md),
+            Padding(
+              padding: AppSpacing.pagePadding,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Ditambahkan dari pencarian OpenStreetMap · data © kontributor OpenStreetMap',
+                    style: AppTypography.bodySm,
+                  ),
+                  const SizedBox(height: 10),
+                  OutlineRowButton(
+                    label: 'Hapus dari Daftar',
+                    icon: Symbols.delete,
+                    iconColor: AppColors.red,
+                    onPressed: () async {
+                      await ref.read(daftarGunungProvider.notifier).hapusKustom(gunungId);
+                      if (context.mounted) context.go(Routes.pilihGunung);
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ],
           for (final j in jalur)
             Padding(
               padding: const EdgeInsets.fromLTRB(AppSpacing.page, 0, AppSpacing.page, AppSpacing.md),
-              child: _JalurCard(jalur: j, onTap: () => context.push(Routes.detailJalur(gunungId, j.id))),
+              child: _JalurCard(
+                jalur: j,
+                dipilih: _dipilih == j.id,
+                aktif: rencana?.gunungId == gunungId && rencana?.naikId == j.id,
+                onPilih: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => _dipilih = j.id);
+                },
+                onDetail: () => context.push(Routes.detailJalur(gunungId, j.id)),
+              ),
             ),
           if (jalur.length > 1) ...[
             const SizedBox(height: AppSpacing.sm),
@@ -122,6 +189,19 @@ class DetailGunungScreen extends ConsumerWidget {
           ],
         ],
       ),
+      bottomNavigationBar: jalur.isEmpty
+          ? null
+          : BottomActionBar(
+              footnote: pilihan == null
+                  ? 'Wajib memilih 1 jalur — navigasi & peringatan dihitung dari jalur ini'
+                  : 'Naik & turun lewat ${pilihan.nama}. Beda jalur? Pakai Rencana Lintas Jalur.',
+              child: PrimaryButton(
+                label: pilihan == null ? 'Pilih jalur di atas dulu' : 'Gunakan ${pilihan.namaLengkap}',
+                leadingIcon: pilihan == null ? Symbols.touch_app : Symbols.check_circle,
+                color: pilihan == null ? AppColors.navy : AppColors.trail(pilihan.kode),
+                onPressed: pilihan == null ? null : () => _gunakan(pilihan, gunung),
+              ),
+            ),
     );
   }
 }
@@ -378,100 +458,193 @@ class _PaketCard extends StatelessWidget {
   }
 }
 
+/// Kotak penjelasan di atas daftar jalur: memilih jalur adalah langkah wajib.
+class _LangkahPilihJalur extends StatelessWidget {
+  const _LangkahPilihJalur({required this.jumlah, required this.sudahDipilih});
+
+  final int jumlah;
+  final bool sudahDipilih;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: const BoxDecoration(color: AppColors.navy, borderRadius: AppRadius.card),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: sudahDipilih ? AppColors.green : AppColors.orange,
+                  borderRadius: AppRadius.pill,
+                ),
+                child: Text(
+                  sudahDipilih ? 'JALUR DIPILIH' : 'LANGKAH WAJIB',
+                  style: AppTypography.labelSm.copyWith(color: AppColors.white),
+                ),
+              ),
+              const Spacer(),
+              const Icon(Symbols.hiking, color: AppColors.white),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Pilih jalur pendakianmu',
+            style: AppTypography.headlineSm.copyWith(color: AppColors.white, fontSize: 20),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Ada $jumlah jalur resmi. Urutan pos, estimasi tiba, peringatan keluar jalur, dan jam putar balik '
+            'dihitung dari jalur yang kamu pilih. Ketuk kartu untuk memilih.',
+            style: AppTypography.bodySm.copyWith(color: AppColors.white.withValues(alpha: 0.85)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Kartu jalur yang bisa dipilih (seperti tombol radio).
 class _JalurCard extends StatelessWidget {
-  const _JalurCard({required this.jalur, required this.onTap});
+  const _JalurCard({
+    required this.jalur,
+    required this.dipilih,
+    required this.aktif,
+    required this.onPilih,
+    required this.onDetail,
+  });
 
   final Jalur jalur;
-  final VoidCallback onTap;
+  final bool dipilih;
+
+  /// Jalur ini yang sedang dipakai untuk navigasi.
+  final bool aktif;
+  final VoidCallback onPilih;
+  final VoidCallback onDetail;
 
   @override
   Widget build(BuildContext context) {
     final warna = AppColors.trail(jalur.kode);
-    final (tagTone, ikonKanan) = switch (jalur.kode) {
-      'A' => (ChipTone.warning, Symbols.star),
-      'B' => (ChipTone.neutral, Symbols.landscape),
-      _ => (ChipTone.danger, Symbols.warning),
+    final tagTone = switch (jalur.kode) {
+      'A' => ChipTone.warning,
+      'B' => ChipTone.neutral,
+      _ => ChipTone.danger,
     };
-    return DecoratedBox(
-      decoration: const BoxDecoration(borderRadius: AppRadius.card, boxShadow: AppColors.softShadow),
-      child: Material(
-        color: AppColors.white,
-        shape: const RoundedRectangleBorder(
+    return Semantics(
+      selected: dipilih,
+      button: true,
+      label: '${jalur.namaLengkap}${dipilih ? ', dipilih' : ''}',
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        decoration: BoxDecoration(
           borderRadius: AppRadius.card,
-          side: BorderSide(color: AppColors.border),
+          boxShadow: dipilih
+              ? [BoxShadow(color: warna.withValues(alpha: 0.25), blurRadius: 16, offset: const Offset(0, 6))]
+              : AppColors.softShadow,
         ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(width: 6, color: warna),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
+        child: Material(
+          color: dipilih ? Color.alphaBlend(warna.withValues(alpha: 0.05), AppColors.white) : AppColors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: AppRadius.card,
+            side: BorderSide(color: dipilih ? warna : AppColors.border, width: dipilih ? 2.5 : 1),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onPilih,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            Expanded(
-                              child: Wrap(
-                                spacing: 8,
-                                runSpacing: 6,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  TrailBadge(kode: jalur.kode, label: jalur.namaLengkap),
-                                  StatusChip(label: jalur.label, tone: tagTone),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Icon(ikonKanan, color: warna, size: 22),
+                            TrailBadge(kode: jalur.kode, label: jalur.namaLengkap),
+                            StatusChip(label: jalur.label, tone: tagTone),
+                            if (aktif) const StatusChip(label: 'Sedang dipakai', tone: ChipTone.success, dot: true),
                           ],
                         ),
-                        const SizedBox(height: 10),
-                        Text(jalur.deskripsi, style: AppTypography.bodyMd.copyWith(height: 1.45)),
-                        const SizedBox(height: 12),
-                        TwoColumnGrid(
-                          children: [
-                            MetricTile(
-                              icon: Symbols.straighten,
-                              iconColor: warna,
-                              label: 'Jarak',
-                              value: Fmt.km(jalur.jarakKm),
-                              color: AppColors.card,
-                            ),
-                            MetricTile(
-                              icon: Symbols.trending_up,
-                              iconColor: warna,
-                              label: 'Elevasi',
-                              value: Fmt.naik(jalur.elevasiNaik),
-                              color: AppColors.card,
-                            ),
-                            MetricTile(
-                              icon: Symbols.schedule,
-                              iconColor: warna,
-                              label: 'Waktu',
-                              value: '${jalur.waktu} Jam',
-                              color: AppColors.card,
-                            ),
-                            _MataAirTile(teks: jalur.mataAir, warna: warna),
-                          ],
+                      ),
+                      const SizedBox(width: 8),
+                      // Indikator pilihan (radio).
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: dipilih ? warna : AppColors.white,
+                          border: Border.all(color: dipilih ? warna : AppColors.outline, width: 2),
                         ),
-                        const SizedBox(height: 12),
-                        SoftButton(
-                          label: 'Lihat & Pilih Jalur ${jalur.nama}',
-                          trailingIcon: Symbols.arrow_forward,
-                          expand: true,
-                          onPressed: onTap,
+                        child: dipilih
+                            ? const Icon(Symbols.check, size: 18, color: AppColors.white, weight: 700)
+                            : null,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Icon(Symbols.cabin, size: 16, color: warna),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Basecamp ${jalur.basecamp.nama} · ${Fmt.mdpl(jalur.basecamp.ketinggian)}',
+                          style: AppTypography.labelMd.copyWith(color: AppColors.ink, letterSpacing: 0),
                         ),
-                      ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(jalur.deskripsi, style: AppTypography.bodyMd.copyWith(height: 1.45)),
+                  const SizedBox(height: 12),
+                  TwoColumnGrid(
+                    children: [
+                      MetricTile(
+                        icon: Symbols.straighten,
+                        iconColor: warna,
+                        label: 'Jarak',
+                        value: Fmt.km(jalur.jarakKm),
+                        color: AppColors.card,
+                      ),
+                      MetricTile(
+                        icon: Symbols.trending_up,
+                        iconColor: warna,
+                        label: 'Elevasi',
+                        value: Fmt.naik(jalur.elevasiNaik),
+                        color: AppColors.card,
+                      ),
+                      MetricTile(
+                        icon: Symbols.schedule,
+                        iconColor: warna,
+                        label: 'Waktu naik',
+                        value: '${jalur.waktu} Jam',
+                        color: AppColors.card,
+                      ),
+                      _MataAirTile(teks: jalur.mataAir, warna: warna),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: onDetail,
+                      icon: const Icon(Symbols.arrow_forward, size: 18),
+                      iconAlignment: IconAlignment.end,
+                      label: const Text('Lihat pos & profil elevasi'),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

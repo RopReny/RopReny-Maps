@@ -2,12 +2,17 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter/widgets.dart' show Scrollable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ropreny_maps/app.dart';
 import 'package:ropreny_maps/core/router/app_router.dart';
 import 'package:ropreny_maps/data/db/database.dart';
 import 'package:ropreny_maps/data/providers.dart';
+import 'package:ropreny_maps/core/widgets/splash_logo.dart';
+import 'package:ropreny_maps/features/darurat/sinyal_sos.dart';
+import 'package:ropreny_maps/features/navigasi/baterai_provider.dart';
 import 'package:ropreny_maps/features/cuaca/cuaca_service.dart';
 import 'package:ropreny_maps/features/navigasi/sensor_providers.dart';
 import 'package:ropreny_maps/features/peta/map/peta_jalur_map.dart';
@@ -45,6 +50,8 @@ Future<AppUji> pumpApp(
   bool onboardingSelesai = true,
   String? lokasi,
   bool jalurDipilih = true,
+  FakeAlatSinyal? alatSinyal,
+  List<Override> tambahan = const [],
 }) async {
   SharedPreferences.setMockInitialValues({
     'onboarding_selesai': onboardingSelesai,
@@ -63,6 +70,10 @@ Future<AppUji> pumpApp(
       petaOfflineServiceProvider.overrideWithValue(FakeOfflineService()),
       httpClientProvider.overrideWithValue(httpUji()),
       intervalCuacaProvider.overrideWithValue(null),
+      tampilkanSplashProvider.overrideWithValue(false),
+      bateraiServiceProvider.overrideWithValue(FakeBateraiService()),
+      alatSinyalProvider.overrideWithValue(alatSinyal ?? FakeAlatSinyal()),
+      ...tambahan,
       petaBuilderProvider.overrideWithValue(petaUji),
     ],
   );
@@ -77,4 +88,12 @@ Future<AppUji> pumpApp(
     await tester.pump();
   }
   return AppUji(container, gps, db);
+}
+
+/// Menggulir daftar utama sampai [target] terlihat, lalu mengetuknya.
+Future<void> tapSetelahScroll(WidgetTester tester, Finder target) async {
+  await tester.scrollUntilVisible(target, 300, scrollable: find.byType(Scrollable).first);
+  await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
+  await tester.tap(target);
 }

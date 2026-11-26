@@ -5,6 +5,7 @@ import 'package:ropreny_maps/core/router/routes.dart';
 import 'package:ropreny_maps/core/sensors/sensor_services.dart';
 import 'package:ropreny_maps/data/db/database.dart';
 import 'package:ropreny_maps/data/katalog/katalog.dart';
+import 'package:ropreny_maps/data/providers.dart';
 import 'package:ropreny_maps/features/cuaca/screens/cuaca_screen.dart';
 import 'package:ropreny_maps/features/darurat/screens/darurat_screen.dart';
 import 'package:ropreny_maps/features/gunung/screens/detail_gunung_screen.dart';
@@ -13,7 +14,7 @@ import 'package:ropreny_maps/features/jalur/screens/bandingkan_jalur_screen.dart
 import 'package:ropreny_maps/features/jalur/screens/detail_jalur_screen.dart';
 import 'package:ropreny_maps/features/jalur/screens/jalur_screen.dart';
 import 'package:ropreny_maps/features/jalur/screens/rencana_pendakian_screen.dart';
-import 'package:ropreny_maps/features/kompas/screens/kompas_screen.dart';
+import 'package:ropreny_maps/features/persiapan/screens/perlengkapan_screen.dart';
 import 'package:ropreny_maps/features/navigasi/rekaman_notifier.dart';
 import 'package:ropreny_maps/features/onboarding/screens/izin_lokasi_screen.dart';
 import 'package:ropreny_maps/features/onboarding/screens/onboarding_screen.dart';
@@ -72,7 +73,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(DetailGunungScreen), findsOneWidget);
 
-    await tapSetelahScroll(tester, find.text('Lihat & Pilih Jalur Lembanna'));
+    await tester.scrollUntilVisible(
+      find.textContaining('Basecamp Lembanna (Pata'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tapSetelahScroll(tester, find.text('Lihat pos & profil elevasi').first);
     await tester.pumpAndSettle();
     expect(find.byType(DetailJalurScreen), findsOneWidget);
 
@@ -99,7 +105,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(PetaNavigasiScreen), findsOneWidget);
     for (final (tab, layar) in [
-      ('Kompas', KompasScreen),
+      ('Perlengkapan', PerlengkapanScreen),
       ('Cuaca', CuacaScreen),
       ('Saya', SayaScreen),
       ('Jalur', JalurScreen),
@@ -248,13 +254,14 @@ void main() {
     expect(find.text('11°C'), findsWidgets);
   });
 
-  testWidgets('Unduhan paket berpindah ke "Sudah Diunduh" saat selesai', (tester) async {
-    await pumpApp(tester);
-    await tapSetelahScroll(tester, find.text('Unduh (± 11 MB)'));
+  testWidgets('Unduh dari daftar: gunung pindah ke bagian "Siap Offline"', (tester) async {
+    final app = await pumpApp(tester);
+    await tester.pumpAndSettle();
+    await tapSetelahScroll(tester, find.byTooltip('Unduh peta Gunung Rinjani (± 12 MB)'));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
     await tester.pumpAndSettle();
-    expect(find.text('Unduh (± 11 MB)'), findsNothing);
-    expect(find.text('Siap offline (7 MB)'), findsOneWidget);
+    expect(app.container.read(gunungProvider('rinjani'))!.siapOffline, isTrue);
+    expect(find.byTooltip('Unduh peta Gunung Rinjani (± 12 MB)'), findsNothing);
   });
 
   test('Jumlah jalur di katalog sesuai data jalur yang benar-benar ada', () {
@@ -297,13 +304,17 @@ void main() {
     expect(find.text('Belum ada jalur dipilih'), findsOneWidget);
   });
 
-  testWidgets('Detail Gunung tidak punya tombol Mulai Navigasi; jalur dipilih dari Detail Jalur', (tester) async {
+  testWidgets('Detail Gunung: wajib memilih jalur dulu, baru tombol Gunakan aktif', (tester) async {
     final app = await pumpApp(tester, lokasi: Routes.detailGunung('bawakaraeng'), jalurDipilih: false);
     await tester.pumpAndSettle();
-    expect(find.text('Mulai Navigasi Gunung'), findsNothing);
-    await tapSetelahScroll(tester, find.text('Lihat & Pilih Jalur Lembanna'));
+    await tester.scrollUntilVisible(find.text('LANGKAH WAJIB'), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.text('LANGKAH WAJIB'), findsOneWidget);
+    final belum = find.ancestor(of: find.text('Pilih jalur di atas dulu'), matching: find.byType(FilledButton));
+    expect(tester.widget<FilledButton>(belum).onPressed, isNull);
+
+    await tapSetelahScroll(tester, find.textContaining('Basecamp Lembanna (Pata'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Pilih Jalur Ini'));
+    await tester.tap(find.text('Gunakan Jalur Lembanna'));
     await tester.pumpAndSettle();
     expect(app.router.routeInformationProvider.value.uri.path, Routes.peta);
     expect(find.text('Belum memilih jalur'), findsNothing);
@@ -320,12 +331,4 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(PetaLayarPenuhScreen), findsNothing);
   });
-}
-
-/// Menggulir daftar utama sampai [target] terlihat, lalu mengetuknya.
-Future<void> tapSetelahScroll(WidgetTester tester, Finder target) async {
-  await tester.scrollUntilVisible(target, 300, scrollable: find.byType(Scrollable).first);
-  await tester.ensureVisible(target);
-  await tester.pumpAndSettle();
-  await tester.tap(target);
 }

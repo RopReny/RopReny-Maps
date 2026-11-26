@@ -175,7 +175,10 @@ abstract final class AppTheme {
         indicatorColor: Colors.transparent,
         height: 72,
         labelTextStyle: WidgetStateProperty.resolveWith(
+          // Rapat (tanpa letter-spacing) agar label terpanjang "Perlengkapan" muat satu baris.
           (states) => AppTypography.labelMd.copyWith(
+            letterSpacing: 0,
+            overflow: TextOverflow.visible,
             color: states.contains(WidgetState.selected) ? AppColors.orange : AppColors.inkVariant,
           ),
         ),

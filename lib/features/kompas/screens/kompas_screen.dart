@@ -77,7 +77,7 @@ class _KompasScreenState extends ConsumerState<KompasScreen> {
     final selisih = target == null ? null : ((target - arah + 540) % 360) - 180;
 
     return Scaffold(
-      appBar: const TabAppBar(title: 'Kompas Altimeter'),
+      appBar: const BackTitleAppBar(title: 'Kompas Altimeter'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(AppSpacing.page, 12, AppSpacing.page, AppSpacing.lg),
         children: [

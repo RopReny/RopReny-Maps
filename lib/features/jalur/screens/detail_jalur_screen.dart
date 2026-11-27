@@ -14,12 +14,21 @@ import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/cards.dart';
 import '../../../core/widgets/chips.dart';
 import '../../../core/widgets/elevation_chart.dart';
+import '../../../data/jalur_pengguna.dart';
 import '../../../data/models/jalur.dart';
 import '../../../data/providers.dart';
 import '../bagikan_teks.dart';
+import '../perbarui_jalur.dart';
+import '../tambah_jalur.dart' show hapusJalurBuatan;
 import '../rencana_state.dart';
 import '../widgets/pos_timeline.dart';
 import '../../peta/widgets/keselamatan_widgets.dart' show bukaRuteBasecamp;
+import '../../../core/widgets/tarik_segarkan.dart';
+import '../../../features/segarkan_data.dart';
+
+Future<void> _hapus(BuildContext context, WidgetRef ref, Jalur jalur) async {
+  if (await hapusJalurBuatan(context, ref, jalur) && context.mounted) context.pop();
+}
 
 /// Layar 06 — Detail Jalur.
 class DetailJalurScreen extends ConsumerWidget {
@@ -46,107 +55,145 @@ class DetailJalurScreen extends ConsumerWidget {
         title: 'Detail Jalur',
         onShare: () => bagikanTeks(teksJalur(gunung, jalur), judul: jalur.namaLengkap),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, AppSpacing.lg),
-        children: [
-          Row(
-            children: [
-              TrailBadge(kode: jalur.kode),
-              const Spacer(),
-              const StatusChip(label: 'Jalur Resmi', tone: ChipTone.success, icon: Symbols.verified),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text('Detail Jalur ${jalur.nama}', style: AppTypography.headlineMd),
-          const SizedBox(height: 4),
-          Text('Profil jalur, sumber air, dan urutan pos menuju puncak.', style: AppTypography.bodyMd),
-          const SizedBox(height: AppSpacing.md),
-          TwoColumnGrid(
-            children: [
-              MetricTile(
-                large: true,
-                icon: Symbols.straighten,
-                label: 'Jarak',
-                value: Fmt.desimal(jalur.jarakKm),
-                unit: 'km',
-                caption: 'PP ${Fmt.km(jalur.jarakKm * 2)}',
-                color: AppColors.card,
-              ),
-              MetricTile(
-                large: true,
-                icon: Symbols.trending_up,
-                label: 'Elevasi Naik',
-                value: '+${Fmt.ribuan(jalur.elevasiNaik)}',
-                unit: 'm',
-                caption: 'Total pendakian',
-                color: AppColors.card,
-              ),
-              MetricTile(
-                large: true,
-                icon: Symbols.schedule,
-                label: 'Estimasi Waktu',
-                value: jalur.waktu,
-                unit: 'Jam',
-                caption: jalur.ritme,
-                color: AppColors.card,
-              ),
-              _SumberAirTile(jumlah: jalur.jumlahSumberAir),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          _ZonaCard(nama: gunung.nama),
-          const SizedBox(height: AppSpacing.md),
-          _ProfilElevasiCard(jalur: jalur, warna: warna),
-          const SizedBox(height: AppSpacing.lg),
-          Row(
-            children: [
-              Expanded(child: Text('Rangkaian Pos Pendakian', style: AppTypography.headlineSm)),
-              Text(
-                '${jalur.pos.length} Pos Pemeriksaan',
-                style: AppTypography.labelMd.copyWith(color: AppColors.navy, letterSpacing: 0),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          PosTimeline(pos: jalur.pos),
-          const SizedBox(height: AppSpacing.sm),
-          AppCard(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      body: TarikSegarkan(
+        onRefresh: () => segarkanData(ref, gunungId: gunungId),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, AppSpacing.lg),
+          children: [
+            Row(
               children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: const BoxDecoration(color: AppColors.orangeSoft, shape: BoxShape.circle),
-                  child: const Icon(Symbols.info, color: AppColors.orangeInk, size: 20),
+                TrailBadge(kode: jalur.kode),
+                const Spacer(),
+                if (jalurBuatanPengguna(jalur.id))
+                  const StatusChip(label: 'Buatan Saya', tone: ChipTone.info, icon: Symbols.person_edit)
+                else
+                  const StatusChip(label: 'Jalur Resmi', tone: ChipTone.success, icon: Symbols.verified),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text('Detail Jalur ${jalur.nama}', style: AppTypography.headlineMd),
+            const SizedBox(height: 4),
+            Text('Profil jalur, sumber air, dan urutan pos menuju puncak.', style: AppTypography.bodyMd),
+            const SizedBox(height: AppSpacing.md),
+            TwoColumnGrid(
+              children: [
+                MetricTile(
+                  large: true,
+                  icon: Symbols.straighten,
+                  label: 'Jarak',
+                  value: Fmt.desimal(jalur.jarakKm),
+                  unit: 'km',
+                  caption: 'PP ${Fmt.km(jalur.jarakKm * 2)}',
+                  color: AppColors.card,
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('PERINGATAN SUHU', style: AppTypography.labelSm.c(AppColors.ink)),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Suhu di area puncak dapat turun hingga 8°C saat dini hari. Siapkan jaket windproof.',
-                        style: AppTypography.bodyMd,
-                      ),
-                    ],
-                  ),
+                MetricTile(
+                  large: true,
+                  icon: Symbols.trending_up,
+                  label: 'Elevasi Naik',
+                  value: '+${Fmt.ribuan(jalur.elevasiNaik)}',
+                  unit: 'm',
+                  caption: 'Total pendakian',
+                  color: AppColors.card,
+                ),
+                MetricTile(
+                  large: true,
+                  icon: Symbols.schedule,
+                  label: 'Estimasi Waktu',
+                  value: jalur.waktu,
+                  unit: 'Jam',
+                  caption: jalur.ritme,
+                  color: AppColors.card,
+                ),
+                _SumberAirTile(jumlah: jalur.jumlahSumberAir),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            _ZonaCard(nama: gunung.nama),
+            const SizedBox(height: AppSpacing.md),
+            _ProfilElevasiCard(jalur: jalur, warna: warna),
+            const SizedBox(height: AppSpacing.lg),
+            Row(
+              children: [
+                Expanded(child: Text('Rangkaian Pos Pendakian', style: AppTypography.headlineSm)),
+                Text(
+                  '${jalur.pos.length} Pos Pemeriksaan',
+                  style: AppTypography.labelMd.copyWith(color: AppColors.navy, letterSpacing: 0),
                 ),
               ],
             ),
-          ),
-          if (jalur.pos.firstOrNull?.lokasi != null) ...[
             const SizedBox(height: AppSpacing.md),
-            SoftButton(
-              label: 'Rute Jalan ke Basecamp ${jalur.basecamp.nama}',
-              icon: Symbols.directions_car,
-              expand: true,
-              onPressed: () => bukaRuteBasecamp(context, jalur.pos.first.lokasi!),
+            PosTimeline(pos: jalur.pos),
+            const SizedBox(height: AppSpacing.sm),
+            AppCard(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: const BoxDecoration(color: AppColors.orangeSoft, shape: BoxShape.circle),
+                    child: const Icon(Symbols.info, color: AppColors.orangeInk, size: 20),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('PERINGATAN SUHU', style: AppTypography.labelSm.c(AppColors.ink)),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Suhu di area puncak dapat turun hingga 8°C saat dini hari. Siapkan jaket windproof.',
+                          style: AppTypography.bodyMd,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
+            if (jalur.pos.firstOrNull?.lokasi != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              SoftButton(
+                label: 'Rute Jalan ke Basecamp ${jalur.basecamp.nama}',
+                icon: Symbols.directions_car,
+                expand: true,
+                onPressed: () => bukaRuteBasecamp(context, ref, jalur.pos.first.lokasi!),
+              ),
+            ],
+            if (jalurBuatanPengguna(jalur.id)) ...[
+              const SizedBox(height: AppSpacing.md),
+              Text('Sumber: ${jalur.sumber}', style: AppTypography.bodySm),
+              const SizedBox(height: 10),
+              OutlineRowButton(
+                label: 'Perbarui Jalur (jalur di lapangan berubah)',
+                icon: Symbols.sync,
+                onPressed: () async {
+                  final ok = await perbaruiJalur(context, ref, gunung: gunung, jalurId: jalur.id);
+                  if (ok && context.mounted) {
+                    ScaffoldMessenger.of(
+                      context,
+                    ).showSnackBar(SnackBar(content: Text('${jalur.namaLengkap} diperbarui.')));
+                  }
+                },
+              ),
+              const SizedBox(height: 10),
+              OutlineRowButton(
+                label: 'Kelola Titik Penting (${jalur.pos.length})',
+                icon: Symbols.add_location_alt,
+                iconColor: AppColors.orange,
+                onPressed: () => context.push(Routes.kelolaTitik(gunungId, jalur.id)),
+              ),
+              const SizedBox(height: 10),
+              OutlineRowButton(
+                label: 'Hapus Jalur Ini',
+                icon: Symbols.delete,
+                iconColor: AppColors.red,
+                onPressed: () => _hapus(context, ref, jalur),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
       bottomNavigationBar: BottomActionBar(
         footnote: 'Jalur ini dipakai untuk navigasi pos & peringatan di peta',

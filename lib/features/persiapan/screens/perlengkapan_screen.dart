@@ -57,7 +57,7 @@ class PerlengkapanScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final daftar = ref.watch(perlengkapanProvider);
-    final gunungId = ref.watch(rencanaProvider)?.gunungId ?? gunungAktifDefault;
+    final gunungId = ref.watch(gunungDiPetaProvider) ?? gunungAktifDefault;
     final gunung = ref.watch(gunungProvider(gunungId));
     final cuaca = ref.watch(cuacaProvider(gunungId)).value?.puncak;
 

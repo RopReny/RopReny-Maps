@@ -54,7 +54,15 @@ GPS, kompas, rekam jejak, peringatan, dan sinyal darurat.
   **kembali menyusuri jejak sendiri** (TracBack) saat tersesat.
 - **Rute jalan raya ke basecamp** lewat Google Maps (untuk perjalanan dari kota).
 - **Peta layar penuh** dengan kompas mini, panel target, dan tombol SOS.
-- **Impor GPX** hasil survei untuk mengganti garis jalur; ekspor jejak ke GPX.
+- **Jalur otomatis dari OpenStreetMap**: saat membuka gunung tanpa data jalur, aplikasi mencari jalan setapak
+  menuju puncak (Overpass API) dan menawarkannya, mis. *Jalur Pendakian Gunung Latimojong* (±9 km).
+- **Titik penting** pada jalur sendiri: pos, mata air, area camp, shelter, titik sinyal HP, titik rawan,
+  spot pemandangan, persimpangan, puncak — bisa ditambah/diubah kapan saja.
+- **Jalur buatan sendiri** untuk gunung mana pun, dengan tiga cara: impor berkas **GPX / KML** (Strava, Wikiloc,
+  AllTrails, Gaia GPS, Garmin, Google Earth), **gambar di peta** (ketuk titik demi titik, tandai pos & mata air;
+  ketinggian diambil otomatis bila online), atau **rekam di lapangan** lalu jadikan jalur. Arah otomatis dibalik bila
+  perlu, waypoint menjadi pos, dan jalur langsung bisa dipakai navigasi pos & peringatan keluar jalur.
+- **Impor GPX** hasil survei untuk mengganti garis jalur bawaan; ekspor jalur & jejak ke GPX.
 
 ### Peringatan keselamatan
 - **Keluar jalur**, **salah masuk jalur lain**, dan **percabangan di depan** — getar + suara, dari tab mana pun.
@@ -144,7 +152,8 @@ Aplikasi ini masih dalam pengembangan. Sebelum dipakai untuk pendakian sungguhan
   setelah GPX hasil survei diimpor di tab Jalur.
 - ⚠️ **Nomor kontak basecamp & SAR di layar Darurat masih contoh** dan wajib diganti dengan nomor resmi.
   Hanya 112 yang merupakan nomor darurat nasional.
-- Gunung selain Bawakaraeng hanya memiliki **peta dasar** (tanpa pos/jalur).
+- Gunung selain Bawakaraeng hanya memiliki **peta dasar** sampai pengguna menambahkan jalurnya sendiri (GPX/KML/rekaman).
+- Berkas KMZ (KML terkompresi) belum didukung.
 - Belum ada peta satelit, garis kontur, akun/sinkronisasi, atau build rilis bertanda tangan.
 - Pengujian lapangan (GPS di hutan, rekam dengan layar mati berjam-jam, unduhan offline) masih berjalan.
 
@@ -165,6 +174,7 @@ Selalu bawa peta & kompas fisik, beri tahu rencana pendakian ke orang lain, dan 
 - Peta: © [kontributor OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL), tile oleh
   [OpenFreeMap](https://openfreemap.org).
 - Pencarian & koordinat gunung: [Nominatim](https://nominatim.org) / OpenStreetMap.
+- Jalur otomatis: [Overpass API](https://overpass-api.de) / OpenStreetMap. `test/fixtures/overpass_latimojong.json` berisi data OSM (ODbL).
 - Cuaca & elevasi: [Open-Meteo](https://open-meteo.com) (CC BY 4.0).
 - Ikon: Material Symbols (Apache 2.0). Font: Inter & Plus Jakarta Sans (SIL OFL).
 

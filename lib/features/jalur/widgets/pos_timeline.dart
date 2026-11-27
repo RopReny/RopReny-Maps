@@ -69,6 +69,11 @@ class _PosIcon extends StatelessWidget {
       JenisPos.persimpangan => (Symbols.alt_route, AppColors.surfaceHigh, AppColors.navy),
       JenisPos.titikTemu => (Symbols.hub, AppColors.navy, AppColors.white),
       JenisPos.puncak => (Symbols.flag, AppColors.red, AppColors.white),
+      JenisPos.camp => (Symbols.camping, AppColors.earth, AppColors.white),
+      JenisPos.shelter => (Symbols.cottage, AppColors.surfaceHigh, AppColors.navy),
+      JenisPos.sinyal => (Symbols.signal_cellular_alt, AppColors.surfaceHigh, AppColors.green),
+      JenisPos.bahaya => (Symbols.warning, AppColors.red, AppColors.white),
+      JenisPos.pemandangan => (Symbols.photo_camera, AppColors.surfaceHigh, AppColors.navy),
     };
     return Container(
       width: 40,

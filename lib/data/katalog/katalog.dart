@@ -2,6 +2,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../core/geo/geo.dart';
 import '../models/gunung.dart';
+import 'katalog_lembah_ramma.dart';
 import 'katalog_peta_dasar.dart';
 import '../models/jalur.dart';
 
@@ -23,6 +24,8 @@ abstract final class Katalog {
       jumlahJalur: 3,
       kesulitan: 'Sedang–Sulit',
     ),
+    // Lembah Ramma (jalur GPS Wikiloc: Puncak Talung & Danau Slank via Panaikang).
+    gunungLembahRamma,
     Gunung(
       id: 'rinjani',
       pusat: LatLon(-8.4111, 116.4572),
@@ -77,17 +80,7 @@ abstract final class Katalog {
     ...gunungPetaDasar,
   ];
 
-  static const pulau = [
-    'Semua',
-    'Sulawesi',
-    'Jawa',
-    'Sumatra',
-    'Bali',
-    'Nusa Tenggara',
-    'Kalimantan',
-    'Maluku',
-    'Papua',
-  ];
+  static const pulau = ['Sulawesi', 'Jawa', 'Sumatra', 'Bali', 'Nusa Tenggara', 'Kalimantan', 'Maluku', 'Papua'];
 
   /// Pulau/kelompok untuk nama provinsi (dipakai gunung tambahan dari OpenStreetMap).
   static String pulauDariProvinsi(String provinsi) {
@@ -412,5 +405,6 @@ abstract final class Katalog {
         ),
       ],
     ),
+    ...jalurLembahRamma,
   ];
 }

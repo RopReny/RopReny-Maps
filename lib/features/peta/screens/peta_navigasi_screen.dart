@@ -17,6 +17,7 @@ import '../../navigasi/rekaman_notifier.dart';
 import '../../navigasi/sensor_providers.dart';
 import '../map/peta_jalur_map.dart';
 import '../peta_state.dart';
+import '../widgets/ganti_peta_sheet.dart';
 import '../widgets/jenis_peta_sheet.dart';
 import '../../navigasi/tujuan_provider.dart';
 import '../widgets/keselamatan_widgets.dart';
@@ -26,6 +27,8 @@ import '../widgets/tandai_titik_sheet.dart';
 import '../widgets/navigasi_info.dart';
 import '../widgets/target_pos_card.dart';
 import '../widgets/aksi_rekam_bar.dart';
+import '../../../core/widgets/tarik_segarkan.dart';
+import '../../../features/segarkan_data.dart';
 
 /// Layar 09 — Peta Navigasi (layar utama saat di gunung).
 class PetaNavigasiScreen extends ConsumerStatefulWidget {
@@ -54,7 +57,7 @@ class _PetaNavigasiScreenState extends ConsumerState<PetaNavigasiScreen> {
     super.dispose();
   }
 
-  String get _gunungId => ref.read(rencanaProvider)?.gunungId ?? gunungAktifDefault;
+  String get _gunungId => ref.read(gunungDiPetaProvider) ?? gunungAktifDefault;
 
   void _snack(String teks) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(teks)));
 
@@ -77,6 +80,13 @@ class _PetaNavigasiScreenState extends ConsumerState<PetaNavigasiScreen> {
       }
     }
     final rencana = ref.read(rencanaProvider);
+    final gunungTanpaJalur = ref.read(gunungPetaProvider);
+    if (gunungTanpaJalur != null) {
+      // Rekam bebas di gunung tanpa jalur: hasilnya bisa dijadikan jalur sendiri.
+      await ref.read(rekamanProvider.notifier).mulai(gunungId: gunungTanpaJalur);
+      HapticFeedback.mediumImpact();
+      return;
+    }
     if (rencana == null) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -108,68 +118,86 @@ class _PetaNavigasiScreenState extends ConsumerState<PetaNavigasiScreen> {
   @override
   Widget build(BuildContext context) {
     final ikutiArah = ref.watch(ikutiArahProvider);
+    // Bangun ulang peta saat gunung yang ditampilkan berganti.
+    ref.watch(gunungDiPetaProvider);
 
     return Scaffold(
       backgroundColor: AppColors.white,
-      appBar: const TabAppBar(title: 'Peta Navigasi'),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: AppSpacing.md),
-        children: [
-          if (kDebugMode)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.page, 10, AppSpacing.page, 0),
-              child: SimulasiChip(onTap: () => context.go(Routes.petaPeringatan('simulasi'))),
+      appBar: TabAppBar(
+        title: 'Peta Navigasi',
+        onTitleTap: () => showGantiPetaSheet(context),
+        titleTapLabel: 'Ganti gunung atau jalur peta',
+      ),
+      body: TarikSegarkan(
+        onRefresh: () => segarkanData(ref, gunungId: _gunungId),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.only(bottom: AppSpacing.md),
+          children: [
+            if (kDebugMode)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpacing.page, 10, AppSpacing.page, 0),
+                child: SimulasiChip(onTap: () => context.go(Routes.petaPeringatan('simulasi'))),
+              ),
+            const BannerIzinLokasi(),
+            const BannerJalurPerkiraan(),
+            const BannerGunungTanpaJalur(),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(AppSpacing.page, 10, AppSpacing.page, 12),
+              child: InfoNavigasiBar(),
             ),
-          const BannerIzinLokasi(),
-          const BannerJalurPerkiraan(),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(AppSpacing.page, 10, AppSpacing.page, 12),
-            child: InfoNavigasiBar(),
-          ),
-          SizedBox(
-            height: 380,
-            child: Stack(
-              children: [
-                Positioned.fill(child: ref.watch(petaBuilderProvider)(_gunungId, _kontroler)),
-                Positioned(left: 12, top: 12, child: const KompasPeta()),
-                Positioned(
-                  right: 12,
-                  top: 12,
-                  child: MapControls(
-                    onLayers: () => showJenisPetaSheet(context),
-                    onLokasi: _kontroler.pusatkan,
-                    onTujuan: () => showPilihTujuanSheet(context, ref),
-                    onLayarPenuh: () => context.push(Routes.petaLayarPenuh),
+            SizedBox(
+              height: 380,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: KeyedSubtree(
+                      key: ValueKey(_gunungId),
+                      child: ref.watch(petaBuilderProvider)(_gunungId, _kontroler),
+                    ),
                   ),
-                ),
-                Positioned(left: 12, bottom: 12, child: ModeRotasiChip(ikutiArah: ikutiArah)),
-              ],
+                  Positioned(left: 12, top: 12, child: const KompasPeta()),
+                  Positioned(
+                    right: 12,
+                    top: 12,
+                    child: MapControls(
+                      onLayers: () => showJenisPetaSheet(context),
+                      onLokasi: _kontroler.pusatkan,
+                      onTujuan: () => showPilihTujuanSheet(context, ref),
+                      onLayarPenuh: () => context.push(Routes.petaLayarPenuh),
+                    ),
+                  ),
+                  Positioned(left: 12, bottom: 12, child: ModeRotasiChip(ikutiArah: ikutiArah)),
+                  // Melayang di atas peta agar tidak menggeser tata letak.
+                  const Positioned(left: 12, right: 12, bottom: 52, child: BannerPetaOffline()),
+                ],
+              ),
             ),
-          ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, 0),
-            child: TelemetriStrip(),
-          ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(AppSpacing.page, 10, AppSpacing.page, 0),
-            child: StripWaktuTerang(),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, 0),
-            child: ref.watch(tujuanProvider) != null
-                ? const TujuanCard()
-                : TargetPosCard(onTap: () => context.go(Routes.jalur)),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, 0),
-            child: AksiRekamBar(
-              onTandai: _bukaTandai,
-              onMulai: _mulaiRekam,
-              onSelesai: _selesaiRekam,
-              onSos: () => context.push(Routes.darurat),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, 0),
+              child: TelemetriStrip(),
             ),
-          ),
-        ],
+            const Padding(
+              padding: EdgeInsets.fromLTRB(AppSpacing.page, 10, AppSpacing.page, 0),
+              child: StripWaktuTerang(),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, 0),
+              child: ref.watch(tujuanProvider) != null
+                  ? const TujuanCard()
+                  : TargetPosCard(onTap: () => context.go(Routes.jalur)),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, 0),
+              child: AksiRekamBar(
+                onTandai: _bukaTandai,
+                onMulai: _mulaiRekam,
+                onSelesai: _selesaiRekam,
+                onSos: () => context.push(Routes.darurat),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

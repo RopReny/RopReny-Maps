@@ -18,7 +18,11 @@ import '../../../data/db/database.dart';
 import '../../navigasi/rekaman_notifier.dart';
 import '../../navigasi/sensor_providers.dart';
 import '../../profil/pengaturan_state.dart';
+import '../map/penanda_peta.dart';
 import '../peta_state.dart';
+import 'daftar_titik_sheet.dart';
+import '../../navigasi/navigasi_provider.dart' show gunungAktifDefault;
+import '../../jalur/rencana_state.dart';
 import '../../../core/geo/koordinat.dart';
 import '../../../data/providers.dart';
 
@@ -45,7 +49,7 @@ class TandaiTitikSheet extends ConsumerStatefulWidget {
 }
 
 class _TandaiTitikSheetState extends ConsumerState<TandaiTitikSheet> {
-  var _kategori = KategoriTitik.sumberAir;
+  var _kategori = KategoriTitik.pos;
   final _nama = TextEditingController();
   final _catatan = TextEditingController();
   String? _foto;
@@ -78,19 +82,32 @@ class _TandaiTitikSheetState extends ConsumerState<TandaiTitikSheet> {
     }
   }
 
+  /// Gunung yang sedang dibuka di peta: titik disimpan & hanya tampil di gunung ini.
+  String get _gunungId => ref.read(gunungDiPetaProvider) ?? gunungAktifDefault;
+
+  /// "Pos 3" = pos ke-3 di rekaman ini (atau di semua titik bila tidak merekam); kategori lain memakai labelnya.
+  Future<String> _namaBawaan() async {
+    if (_kategori != KategoriTitik.pos) return _kategori.label;
+    final trackId = ref.read(rekamanProvider).trackId;
+    final db = ref.read(databaseProvider);
+    final titik = trackId == null ? ref.read(titikGunungProvider(_gunungId)) : await db.waypointTrack(trackId);
+    return 'Pos ${titik.where((w) => w.kategori == KategoriTitik.pos.name).length + 1}';
+  }
+
   Future<void> _simpan() async {
     final posisi = ref.read(posisiProvider).value;
     if (posisi == null) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Posisi GPS belum tersedia.')));
       return;
     }
-    final nama = _nama.text.trim().isEmpty ? _kategori.label : _nama.text.trim();
     setState(() => _menyimpan = true);
+    final nama = _nama.text.trim().isEmpty ? await _namaBawaan() : _nama.text.trim();
     await ref
         .read(databaseProvider)
         .simpanWaypoint(
           WaypointsCompanion.insert(
             trackId: Value(ref.read(rekamanProvider).trackId),
+            gunungId: Value(_gunungId),
             nama: nama,
             kategori: _kategori.name,
             catatan: Value(_catatan.text.trim()),
@@ -119,10 +136,11 @@ class _TandaiTitikSheetState extends ConsumerState<TandaiTitikSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Tandai Titik Pos (Waypoint)', style: AppTypography.headlineSm.copyWith(fontSize: 20)),
+                        Text('Tandai Titik Penting', style: AppTypography.headlineSm.copyWith(fontSize: 20)),
                         const SizedBox(height: 2),
                         Text(
-                          'Simpan koordinat tempat kemah, mata air, atau bahaya di jalur',
+                          'Simpan pos, basecamp, mata air, area camp, titik sinyal, atau bahaya di posisimu sekarang. '
+                          'Saat merekam, titik ini menjadi pos jalur.',
                           style: AppTypography.bodyMd,
                         ),
                       ],
@@ -137,43 +155,38 @@ class _TandaiTitikSheetState extends ConsumerState<TandaiTitikSheet> {
               ),
               const SizedBox(height: AppSpacing.md),
               const _GnssCard(),
+              const SizedBox(height: 10),
+              _TitikTersimpan(gunungId: _gunungId),
               const SizedBox(height: AppSpacing.lg),
               const _Label('Kategori Titik Penting'),
               const SizedBox(height: 10),
-              SizedBox(
-                height: 48,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: KategoriTitik.values.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 8),
-                  itemBuilder: (_, i) {
-                    final k = KategoriTitik.values[i];
-                    final aktif = k == _kategori;
-                    final ikon = switch (k) {
-                      KategoriTitik.sumberAir => Symbols.water_drop,
-                      KategoriTitik.tenda => Symbols.camping,
-                      KategoriTitik.bahaya => Symbols.warning,
-                      KategoriTitik.foto => Symbols.photo_camera,
-                      KategoriTitik.istirahat => Symbols.chair,
-                    };
-                    return ChoiceChip(
-                      selected: aktif,
-                      showCheckmark: false,
-                      onSelected: (_) => setState(() => _kategori = k),
-                      avatar: Icon(
-                        ikon,
-                        size: 18,
-                        color: aktif ? AppColors.white : (k == KategoriTitik.bahaya ? AppColors.red : AppColors.ink),
-                      ),
-                      label: Text(k.label),
-                      labelStyle: AppTypography.labelMd.copyWith(
-                        fontSize: 14,
-                        letterSpacing: 0,
-                        color: aktif ? AppColors.white : AppColors.ink,
-                      ),
-                    );
-                  },
-                ),
+              // Semua kategori terlihat sekaligus (bukan baris geser yang menyembunyikan sebagian).
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final k in KategoriTitik.values)
+                    () {
+                      final aktif = k == _kategori;
+                      final ikon = gayaWaypoint(k.name).ikon;
+                      return ChoiceChip(
+                        selected: aktif,
+                        showCheckmark: false,
+                        onSelected: (_) => setState(() => _kategori = k),
+                        avatar: Icon(
+                          ikon,
+                          size: 18,
+                          color: aktif ? AppColors.white : (k == KategoriTitik.bahaya ? AppColors.red : AppColors.ink),
+                        ),
+                        label: Text(k.label),
+                        labelStyle: AppTypography.labelMd.copyWith(
+                          fontSize: 14,
+                          letterSpacing: 0,
+                          color: aktif ? AppColors.white : AppColors.ink,
+                        ),
+                      );
+                    }(),
+                ],
               ),
               const SizedBox(height: AppSpacing.md),
               const _Label('Nama Titik'),
@@ -182,7 +195,9 @@ class _TandaiTitikSheetState extends ConsumerState<TandaiTitikSheet> {
                 controller: _nama,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(
-                  hintText: 'mis. ${_kategori.label} kiri lembah',
+                  hintText: _kategori == KategoriTitik.pos
+                      ? 'Kosong = otomatis Pos 1, Pos 2, …'
+                      : 'mis. ${_kategori.label} kiri lembah',
                   fillColor: AppColors.card,
                   suffixIcon: const Icon(Symbols.edit, color: AppColors.inkVariant),
                 ),
@@ -248,6 +263,34 @@ class _TandaiTitikSheetState extends ConsumerState<TandaiTitikSheet> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Ringkas: jumlah titik di gunung ini + jalan pintas ke daftar untuk menghapus / menandai ulang.
+class _TitikTersimpan extends ConsumerWidget {
+  const _TitikTersimpan({required this.gunungId});
+
+  final String gunungId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final n = ref.watch(titikGunungProvider(gunungId)).length;
+    final nama = ref.watch(gunungProvider(gunungId))?.nama ?? 'gunung ini';
+    return Material(
+      color: AppColors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      child: ListTile(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
+        leading: const Icon(Symbols.pin_drop, color: AppColors.navy),
+        title: Text('$n titik tersimpan di $nama', style: AppTypography.titleMd.copyWith(fontSize: 15)),
+        subtitle: Text('Lihat, hapus, atau tandai ulang', style: AppTypography.bodySm),
+        trailing: const Icon(Symbols.chevron_right),
+        onTap: () => showDaftarTitikSheet(context, gunungId: gunungId),
+      ),
     );
   }
 }

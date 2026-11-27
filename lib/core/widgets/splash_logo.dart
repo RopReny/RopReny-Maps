@@ -36,11 +36,13 @@ const _ruas = <(List<Offset>, Offset, Offset)>[
 ];
 
 /// Layar pembuka: garis logo tergambar ruas demi ruas, lalu "RopReny Maps" muncul huruf per huruf.
-/// Memanggil [onSelesai] setelah animasi (dan memudar) selesai.
+/// Memanggil [onSelesai] setelah logo selesai tergambar. [keluar] (0→1) menggerakkan logo saat
+/// layar pembuka membuka ke aplikasi: logo membesar & memudar.
 class SplashLogo extends StatefulWidget {
-  const SplashLogo({super.key, required this.onSelesai});
+  const SplashLogo({super.key, required this.onSelesai, this.keluar = kAlwaysDismissedAnimation});
 
   final VoidCallback onSelesai;
+  final Animation<double> keluar;
 
   @override
   State<SplashLogo> createState() => _SplashLogoState();
@@ -50,7 +52,6 @@ class _SplashLogoState extends State<SplashLogo> with TickerProviderStateMixin {
   static const _nama = 'RopReny Maps';
 
   late final _utama = AnimationController(vsync: this, duration: const Duration(milliseconds: 2900));
-  late final _pudar = AnimationController(vsync: this, duration: const Duration(milliseconds: 350));
 
   @override
   void initState() {
@@ -75,15 +76,12 @@ class _SplashLogoState extends State<SplashLogo> with TickerProviderStateMixin {
     } else {
       await _utama.forward().orCancel.catchError((_) {});
     }
-    if (!mounted) return;
-    await _pudar.forward().orCancel.catchError((_) {});
     if (mounted) widget.onSelesai();
   }
 
   @override
   void dispose() {
     _utama.dispose();
-    _pudar.dispose();
     super.dispose();
   }
 
@@ -94,46 +92,51 @@ class _SplashLogoState extends State<SplashLogo> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final lebar = math.min(MediaQuery.sizeOf(context).width * 0.62, 320.0);
-    return FadeTransition(
-      opacity: ReverseAnimation(_pudar),
-      // Material: splash berada di atas Navigator, jadi butuh gaya teks dasar sendiri.
-      child: Material(
-        color: warnaLatarSplash,
-        child: Semantics(
-          label: 'RopReny Maps',
-          child: AnimatedBuilder(
-            animation: _utama,
-            builder: (context, _) {
-              final ruas = [_rentang(0.0, 0.24), _rentang(0.2, 0.36), _rentang(0.32, 0.5)];
-              final gambar = _rentang(0.48, 0.56, Curves.easeOut);
-              return Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      width: lebar,
-                      height: lebar * _ukuranMark.height / _ukuranMark.width,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          // Garis vektor yang "tergambar" tetap penuh di bawah; gambar logo asli memudar masuk
-                          // di atasnya (bukan saling-pudar) agar tidak ada momen logo meredup.
-                          if (gambar < 1) CustomPaint(painter: _PelukisGaris(ruas)),
-                          if (gambar > 0)
-                            Opacity(
-                              opacity: gambar,
-                              child: Image.asset('assets/images/logo_mark.png', fit: BoxFit.contain),
-                            ),
-                        ],
+    // Material: splash berada di atas Navigator, jadi butuh gaya teks dasar sendiri.
+    return Material(
+      color: warnaLatarSplash,
+      child: Semantics(
+        label: 'RopReny Maps',
+        child: AnimatedBuilder(
+          animation: Listenable.merge([_utama, widget.keluar]),
+          builder: (context, _) {
+            final k = widget.keluar.value;
+            final ruas = [_rentang(0.0, 0.24), _rentang(0.2, 0.36), _rentang(0.32, 0.5)];
+            final gambar = _rentang(0.48, 0.56, Curves.easeOut);
+            // Saat membuka ke aplikasi: logo melaju ke arah penonton (membesar) sambil memudar.
+            return Center(
+              child: Opacity(
+                opacity: (1 - Curves.easeIn.transform(k) * 1.4).clamp(0.0, 1.0),
+                child: Transform.scale(
+                  scale: 1 + Curves.easeInCubic.transform(k) * 0.45,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: lebar,
+                        height: lebar * _ukuranMark.height / _ukuranMark.width,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            // Garis vektor yang "tergambar" tetap penuh di bawah; gambar logo asli memudar masuk
+                            // di atasnya (bukan saling-pudar) agar tidak ada momen logo meredup.
+                            if (gambar < 1) CustomPaint(painter: _PelukisGaris(ruas)),
+                            if (gambar > 0)
+                              Opacity(
+                                opacity: gambar,
+                                child: Image.asset('assets/images/logo_mark.png', fit: BoxFit.contain),
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 28),
-                    _Nama(teks: _nama, nilai: (i) => _rentang(0.5 + i * 0.03, 0.5 + i * 0.03 + 0.1, Curves.easeOut)),
-                  ],
+                      const SizedBox(height: 28),
+                      _Nama(teks: _nama, nilai: (i) => _rentang(0.5 + i * 0.03, 0.5 + i * 0.03 + 0.1, Curves.easeOut)),
+                    ],
+                  ),
                 ),
-              );
-            },
-          ),
+              ),
+            );
+          },
         ),
       ),
     );
@@ -212,7 +215,9 @@ class _PelukisGaris extends CustomPainter {
   bool shouldRepaint(_PelukisGaris old) => true;
 }
 
-/// Membungkus aplikasi dengan layar pembuka sampai animasinya selesai.
+/// Membungkus aplikasi dengan layar pembuka sampai animasinya selesai, lalu membukanya ke aplikasi:
+/// lingkaran terbuka dari tengah logo memperlihatkan aplikasi, sementara aplikasi "mendarat"
+/// (dari sedikit membesar ke ukuran normal) — mulus tanpa kedipan.
 class SplashGerbang extends ConsumerStatefulWidget {
   const SplashGerbang({super.key, required this.child});
 
@@ -222,16 +227,72 @@ class SplashGerbang extends ConsumerStatefulWidget {
   ConsumerState<SplashGerbang> createState() => _SplashGerbangState();
 }
 
-class _SplashGerbangState extends ConsumerState<SplashGerbang> {
+class _SplashGerbangState extends ConsumerState<SplashGerbang> with SingleTickerProviderStateMixin {
   late bool _tampil = ref.read(tampilkanSplashProvider);
+  late final AnimationController _keluar;
+
+  @override
+  void initState() {
+    super.initState();
+    _keluar = AnimationController(vsync: this, duration: const Duration(milliseconds: 950));
+  }
+
+  Future<void> _logoSelesai() async {
+    if (MediaQuery.of(context).disableAnimations) _keluar.duration = const Duration(milliseconds: 250);
+    await _keluar.forward().orCancel.catchError((_) {});
+    if (mounted) setState(() => _tampil = false);
+  }
+
+  @override
+  void dispose() {
+    _keluar.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        widget.child,
-        if (_tampil) Positioned.fill(child: SplashLogo(onSelesai: () => setState(() => _tampil = false))),
-      ],
+    if (!_tampil) return widget.child;
+    return AnimatedBuilder(
+      animation: _keluar,
+      child: SplashLogo(onSelesai: _logoSelesai, keluar: _keluar),
+      builder: (context, splash) {
+        final t = _keluar.value;
+        // Lubang dimulai sedikit setelah logo mulai membesar, lalu melebar ke seluruh layar.
+        final u = ((t - 0.15) / 0.85).clamp(0.0, 1.0);
+        final buka = Curves.easeInOutCubic.transform(u);
+        final mendarat = Curves.easeOutCubic.transform(u);
+        return Stack(
+          children: [
+            // Aplikasi di bawah: sedikit membesar lalu mendarat ke ukuran normal.
+            Transform.scale(scale: 1.08 - 0.08 * mendarat, child: widget.child),
+            if (buka < 1)
+              Positioned.fill(
+                child: ClipPath(clipper: _LubangLingkaran(buka), child: splash),
+              ),
+          ],
+        );
+      },
     );
   }
+}
+
+/// Memotong lubang lingkaran (membesar sesuai [buka] 0→1) di tengah layar pembuka.
+class _LubangLingkaran extends CustomClipper<Path> {
+  _LubangLingkaran(this.buka);
+
+  final double buka;
+
+  @override
+  Path getClip(Size size) {
+    // Pusat sedikit di atas tengah layar: letak logo (nama aplikasi ada di bawahnya).
+    final pusat = Offset(size.width / 2, size.height / 2 - 24);
+    final jauh = math.sqrt(size.width * size.width + size.height * size.height);
+    return Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Offset.zero & size)
+      ..addOval(Rect.fromCircle(center: pusat, radius: jauh * buka));
+  }
+
+  @override
+  bool shouldReclip(_LubangLingkaran old) => old.buka != buka;
 }

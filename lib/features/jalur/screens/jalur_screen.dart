@@ -1,7 +1,5 @@
-import 'dart:convert';
 import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -23,6 +21,16 @@ import '../../../data/models/jalur.dart';
 import '../../../data/providers.dart';
 import '../../navigasi/navigasi_provider.dart';
 import '../rencana_state.dart';
+import '../../peta/peta_state.dart' show titikGunungProvider;
+import '../widgets/titik_di_jalur.dart';
+import '../perbarui_jalur.dart';
+import '../../../data/jalur_pengguna.dart';
+import '../widgets/saran_jalur_osm.dart';
+import '../tambah_jalur.dart';
+import '../../peta/widgets/ganti_peta_sheet.dart';
+import '../../../data/models/gunung.dart';
+import '../../../core/widgets/tarik_segarkan.dart';
+import '../../../features/segarkan_data.dart';
 
 /// Layar 14 — Jalur: urutan pos & progres nyata di jalur yang sedang ditempuh,
 /// plus impor GPX hasil survei (menjadikan jalur terverifikasi) dan ekspor GPX.
@@ -39,12 +47,10 @@ class _JalurScreenState extends ConsumerState<JalurScreen> {
   void _snack(String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
 
   Future<void> _imporGpx(Jalur jalur) async {
-    final hasil = await FilePicker.pickFiles(type: FileType.any);
-    if (hasil.isEmpty) return;
-    final file = hasil.single;
+    final file = await ref.read(pemilihBerkasProvider)();
+    if (file == null) return;
     try {
-      final isi = utf8.decode(await file.readAsBytes(), allowMalformed: true);
-      final gpx = Gpx.parse(isi);
+      final gpx = Gpx.parse(file.isi);
       final titik = Gpx.sederhanakan(gpx.titik);
       if (titik.length < 2) {
         _snack('Berkas tidak berisi lintasan (trkpt/rtept).');
@@ -57,7 +63,7 @@ class _JalurScreenState extends ConsumerState<JalurScreen> {
       await db.simpanJalurImpor(
         JalurImporCompanion.insert(
           jalurId: jalur.id,
-          nama: gpx.nama ?? file.name,
+          nama: gpx.nama ?? file.nama,
           titik: titik.map((t) => '${t.titik.lat},${t.titik.lon},${t.elevasi ?? ''}').join(';'),
           dibuat: DateTime.now(),
         ),
@@ -98,10 +104,16 @@ class _JalurScreenState extends ConsumerState<JalurScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final rencana = ref.watch(rencanaProvider);
-    if (rencana == null) {
+    // Gunung yang sedang dipilih (bisa belum ada jalurnya), bukan hanya gunung rencana terakhir.
+    final gunungIdDipilih = ref.watch(gunungDiPetaProvider);
+    final appBar = TabAppBar(
+      title: 'Jalur Pendakian',
+      onTitleTap: () => showGantiPetaSheet(context),
+      titleTapLabel: 'Ganti gunung atau jalur',
+    );
+    if (gunungIdDipilih == null) {
       return Scaffold(
-        appBar: const TabAppBar(title: 'Jalur Pendakian'),
+        appBar: appBar,
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
@@ -130,157 +142,224 @@ class _JalurScreenState extends ConsumerState<JalurScreen> {
         ),
       );
     }
-    final gunungId = rencana.gunungId;
+    final gunungId = gunungIdDipilih;
     final semua = ref.watch(jalurGunungProvider(gunungId));
     final gunung = ref.watch(gunungProvider(gunungId));
     final aktif = ref.watch(jalurAktifProvider);
     final nav = ref.watch(navigasiProvider);
-    if (semua.isEmpty || gunung == null) {
+    if (gunung == null) {
       return Scaffold(
-        appBar: const TabAppBar(title: 'Jalur Pendakian'),
+        appBar: appBar,
         body: Center(child: Text('Pilih gunung dulu.', style: AppTypography.bodyMd)),
       );
     }
-    final id = _dipilih ?? aktif?.jalur.id ?? semua.first.id;
+    if (semua.isEmpty) {
+      return Scaffold(
+        appBar: appBar,
+        body: _JalurKosong(gunung: gunung, onTersimpan: (id) => setState(() => _dipilih = id)),
+      );
+    }
+    bool ada(String? id) => id != null && semua.any((j) => j.id == id);
+    final id = ada(_dipilih) ? _dipilih! : (ada(aktif?.jalur.id) ? aktif!.jalur.id : semua.first.id);
     final jalur = ref.watch(jalurLengkapProvider(id)) ?? semua.first;
     final ditempuh = aktif?.jalur.id == jalur.id && nav != null && nav.jarakKeJalurM < 2000;
 
-    final sepanjangPos = {for (final p in aktif?.pos ?? const <PosDiJalur>[]) p.pos.nama: p.sepanjangM};
+    final sepanjangPosAktif = {for (final p in aktif?.pos ?? const <PosDiJalur>[]) p.pos.nama: p.sepanjangM};
+
+    // Titik yang ditandai pendaki disisipkan ke urutan pos menurut letaknya di sepanjang jalur.
+    final letak = letakkanTitik(jalur, ref.watch(titikGunungProvider(gunungId)));
+    final urutan = <(double, int, Object)>[
+      for (final (i, p) in jalur.pos.indexed) (sepanjangPos(p, jalur.geometri), i, p),
+      for (final (i, t) in letak.diJalur.indexed) (t.sepanjangM, 1000 + i, t),
+    ]..sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2));
     final namaTarget = nav?.posBerikut?.pos.nama;
     _Status status(PosPendakian p) {
       if (!ditempuh) return _Status.nanti;
       if (p.nama == namaTarget) return _Status.target;
-      final s = sepanjangPos[p.nama];
+      final s = sepanjangPosAktif[p.nama];
       return s != null && s <= nav.sepanjangM + 15 ? _Status.selesai : _Status.nanti;
     }
 
     return Scaffold(
-      appBar: const TabAppBar(title: 'Jalur Pendakian'),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.page, 12, AppSpacing.page, AppSpacing.lg),
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Jalur', style: AppTypography.headlineMd),
-                    Text('${gunung.nama} (${Fmt.mdpl(gunung.ketinggian)})', style: AppTypography.bodySm),
-                  ],
+      appBar: appBar,
+      body: TarikSegarkan(
+        onRefresh: () => segarkanData(ref, gunungId: gunungId),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.page, 12, AppSpacing.page, AppSpacing.lg),
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Jalur', style: AppTypography.headlineMd),
+                      Text('${gunung.nama} (${Fmt.mdpl(gunung.ketinggian)})', style: AppTypography.bodySm),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text('Pantau urutan pos, ketersediaan mata air, dan elevasi rute ekspedisi.', style: AppTypography.bodyMd),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 48,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: semua.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (_, i) {
-                final j = semua[i];
-                final terpilih = j.id == jalur.id;
-                return ChoiceChip(
-                  selected: terpilih,
-                  showCheckmark: false,
-                  onSelected: (_) => setState(() => _dipilih = j.id),
-                  avatar: Container(
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(
-                      color: terpilih ? AppColors.white : AppColors.trail(j.kode),
-                      shape: BoxShape.circle,
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text('Pantau urutan pos, ketersediaan mata air, dan elevasi rute ekspedisi.', style: AppTypography.bodyMd),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 48,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: semua.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (_, i) {
+                  final j = semua[i];
+                  final terpilih = j.id == jalur.id;
+                  return ChoiceChip(
+                    selected: terpilih,
+                    showCheckmark: false,
+                    onSelected: (_) => setState(() => _dipilih = j.id),
+                    avatar: Container(
+                      width: 10,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: terpilih ? AppColors.white : AppColors.trail(j.kode),
+                        shape: BoxShape.circle,
+                      ),
                     ),
-                  ),
-                  label: Text('Jalur ${j.kode} (${j.nama})'),
-                  selectedColor: AppColors.trail(j.kode),
-                  backgroundColor: AppColors.white,
-                  side: BorderSide(color: terpilih ? Colors.transparent : AppColors.border),
-                  labelStyle: AppTypography.labelMd.copyWith(
-                    fontSize: 13,
-                    letterSpacing: 0,
-                    color: terpilih ? AppColors.white : AppColors.ink,
-                  ),
-                );
+                    label: Text('Jalur ${j.kode} (${j.nama})'),
+                    selectedColor: AppColors.trail(j.kode),
+                    backgroundColor: AppColors.white,
+                    side: BorderSide(color: terpilih ? Colors.transparent : AppColors.border),
+                    labelStyle: AppTypography.labelMd.copyWith(
+                      fontSize: 13,
+                      letterSpacing: 0,
+                      color: terpilih ? AppColors.white : AppColors.ink,
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 12),
+            _RuteCard(
+              jalur: jalur,
+              ditempuh: ditempuh,
+              progres: ditempuh ? nav.persen : 0,
+              posisiTeks: ditempuh
+                  ? 'Posisi: ${nav.posSebelum == null ? 'awal jalur' : 'setelah ${nav.posSebelum!.pos.nama}'}'
+                  : null,
+            ),
+            const SizedBox(height: 12),
+            if (jalurBuatanPengguna(jalur.id))
+              // Jalur buatan sendiri: "GPX"-nya adalah jalur itu sendiri → perbarui / hapus jalurnya.
+              _KartuSumber(
+                jalur: jalur,
+                labelImpor: 'Perbarui Jalur',
+                ikonImpor: Symbols.sync,
+                onImpor: () async {
+                  if (await perbaruiJalur(context, ref, gunung: gunung, jalurId: jalur.id)) {
+                    _snack('${jalur.namaLengkap} diperbarui.');
+                  }
+                },
+                labelHapus: 'Hapus Jalur',
+                onHapus: () async {
+                  if (await hapusJalurBuatan(context, ref, jalur)) {
+                    setState(() => _dipilih = null);
+                    _snack('${jalur.namaLengkap} dihapus.');
+                  }
+                },
+              )
+            else
+              _KartuSumber(
+                jalur: jalur,
+                onImpor: () => _imporGpx(jalur),
+                onHapus: ref.watch(jalurImporProvider).value?.any((g) => g.jalurId == jalur.id) == true
+                    ? () => _hapusGpx(jalur)
+                    : null,
+              ),
+            const SizedBox(height: AppSpacing.lg),
+            Row(
+              children: [
+                const Icon(Symbols.timeline, color: AppColors.navy),
+                const SizedBox(width: 8),
+                Expanded(child: Text('Urutan Pos & Elevasi', style: AppTypography.headlineSm)),
+                StatusChip(label: '${jalur.pos.length} Pos Perjalanan'),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            for (final (i, (_, _, e)) in urutan.indexed)
+              if (e is PosPendakian)
+                _BarisPos(
+                  pos: e,
+                  status: status(e),
+                  sisaKm: e.nama == namaTarget && nav?.jarakKePosM != null ? nav!.jarakKePosM! / 1000 : null,
+                  eta: e.nama == namaTarget ? nav?.etaKePos : null,
+                  terakhir: i == urutan.length - 1,
+                )
+              else if (e is TitikDiJalur)
+                BarisTitikSaya(
+                  item: e,
+                  terakhir: i == urutan.length - 1,
+                  dilewati: ditempuh && e.sepanjangM <= nav.sepanjangM,
+                  onJadikanPos: jalurBuatanPengguna(jalur.id)
+                      ? () async {
+                          await jadikanPosJalur(ref, jalur, e.titik);
+                          _snack('${e.titik.nama} kini menjadi pos ${jalur.namaLengkap}.');
+                        }
+                      : null,
+                ),
+            if (letak.diLuar.isNotEmpty) ...[
+              TitikDiLuarJalur(titik: letak.diLuar),
+              const SizedBox(height: AppSpacing.md),
+            ],
+            const SizedBox(height: AppSpacing.sm),
+            PrimaryButton(
+              label: aktif?.jalur.id == jalur.id ? 'Buka Peta Navigasi' : 'Pakai Jalur Ini',
+              leadingIcon: Symbols.map,
+              onPressed: () {
+                if (aktif?.jalur.id != jalur.id) {
+                  ref
+                      .read(rencanaProvider.notifier)
+                      .atur(RencanaPendakian(gunungId: gunungId, naikId: jalur.id, turunId: jalur.id));
+                }
+                context.go(Routes.peta);
               },
             ),
-          ),
-          const SizedBox(height: 12),
-          _RuteCard(
-            jalur: jalur,
-            ditempuh: ditempuh,
-            progres: ditempuh ? nav.persen : 0,
-            posisiTeks: ditempuh
-                ? 'Posisi: ${nav.posSebelum == null ? 'awal jalur' : 'setelah ${nav.posSebelum!.pos.nama}'}'
-                : null,
-          ),
-          const SizedBox(height: 12),
-          _KartuSumber(
-            jalur: jalur,
-            onImpor: () => _imporGpx(jalur),
-            onHapus: jalur.terverifikasi ? () => _hapusGpx(jalur) : null,
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Row(
-            children: [
-              const Icon(Symbols.timeline, color: AppColors.navy),
-              const SizedBox(width: 8),
-              Expanded(child: Text('Urutan Pos & Elevasi', style: AppTypography.headlineSm)),
-              StatusChip(label: '${jalur.pos.length} Pos Perjalanan'),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          for (final (i, p) in jalur.pos.indexed)
-            _BarisPos(
-              pos: p,
-              status: status(p),
-              sisaKm: p.nama == namaTarget && nav?.jarakKePosM != null ? nav!.jarakKePosM! / 1000 : null,
-              eta: p.nama == namaTarget ? nav?.etaKePos : null,
-              terakhir: i == jalur.pos.length - 1,
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                const Icon(Symbols.cloud_sync, size: 16, color: AppColors.inkVariant),
+                const SizedBox(width: 4),
+                Text('Data jalur tersimpan offline', style: AppTypography.bodySm),
+                const Spacer(),
+                TextButton.icon(
+                  onPressed: () => _eksporGpx(jalur),
+                  icon: const Icon(Symbols.share, size: 16, color: AppColors.orangeInk),
+                  label: Text('Bagikan GPX', style: AppTypography.labelMd.c(AppColors.orangeInk)),
+                ),
+              ],
             ),
-          const SizedBox(height: AppSpacing.sm),
-          PrimaryButton(
-            label: aktif?.jalur.id == jalur.id ? 'Buka Peta Navigasi' : 'Pakai Jalur Ini',
-            leadingIcon: Symbols.map,
-            onPressed: () {
-              if (aktif?.jalur.id != jalur.id) {
-                ref
-                    .read(rencanaProvider.notifier)
-                    .atur(RencanaPendakian(gunungId: gunungId, naikId: jalur.id, turunId: jalur.id));
-              }
-              context.go(Routes.peta);
-            },
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              const Icon(Symbols.cloud_sync, size: 16, color: AppColors.inkVariant),
-              const SizedBox(width: 4),
-              Text('Data jalur tersimpan offline', style: AppTypography.bodySm),
-              const Spacer(),
-              TextButton.icon(
-                onPressed: () => _eksporGpx(jalur),
-                icon: const Icon(Symbols.share, size: 16, color: AppColors.orangeInk),
-                label: Text('Bagikan GPX', style: AppTypography.labelMd.c(AppColors.orangeInk)),
-              ),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
 class _KartuSumber extends StatelessWidget {
-  const _KartuSumber({required this.jalur, required this.onImpor, this.onHapus});
+  const _KartuSumber({
+    required this.jalur,
+    required this.onImpor,
+    this.onHapus,
+    this.labelImpor,
+    this.ikonImpor = Symbols.upload_file,
+    this.labelHapus = 'Hapus GPX',
+  });
 
   final Jalur jalur;
   final VoidCallback onImpor;
   final VoidCallback? onHapus;
+  final String? labelImpor;
+  final IconData ikonImpor;
+  final String labelHapus;
 
   @override
   Widget build(BuildContext context) {
@@ -320,14 +399,14 @@ class _KartuSumber extends StatelessWidget {
             runSpacing: 8,
             children: [
               SoftButton(
-                label: ok ? 'Ganti GPX' : 'Impor GPX',
-                icon: Symbols.upload_file,
+                label: labelImpor ?? (ok ? 'Ganti GPX' : 'Impor GPX'),
+                icon: ikonImpor,
                 background: AppColors.white,
                 onPressed: onImpor,
               ),
               if (onHapus != null)
                 SoftButton(
-                  label: 'Hapus GPX',
+                  label: labelHapus,
                   icon: Symbols.delete,
                   background: AppColors.white,
                   foreground: AppColors.red,
@@ -591,6 +670,56 @@ class _BarisPos extends StatelessWidget {
                 ),
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tab Jalur untuk gunung yang belum punya jalur: jalur otomatis dari OSM, tambah sendiri, atau rekam.
+class _JalurKosong extends ConsumerWidget {
+  const _JalurKosong({required this.gunung, required this.onTersimpan});
+
+  final Gunung gunung;
+  final ValueChanged<String> onTersimpan;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return TarikSegarkan(
+      onRefresh: () => segarkanData(ref, gunungId: gunung.id),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.page, 12, AppSpacing.page, AppSpacing.lg),
+        children: [
+          Text('Jalur', style: AppTypography.headlineMd),
+          Text('${gunung.nama} (${Fmt.mdpl(gunung.ketinggian)})', style: AppTypography.bodySm),
+          const SizedBox(height: 10),
+          Text(
+            'Gunung ini belum punya jalur di aplikasi. Pilih salah satu cara di bawah — setelah tersimpan, '
+            'urutan pos, mata air, dan progres pendakian tampil di sini.',
+            style: AppTypography.bodyMd,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          SaranJalurOsm(gunung: gunung, onTersimpan: onTersimpan),
+          if (ref.watch(titikGunungProvider(gunung.id)) case final titik when titik.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.lg),
+            DaftarTitikTanpaJalur(titik: titik),
+          ],
+          const SizedBox(height: AppSpacing.md),
+          PrimaryButton(
+            label: 'Tambah Jalur Sendiri',
+            leadingIcon: Symbols.add_road,
+            onPressed: () async {
+              final id = await tambahJalurSendiri(context, ref, gunung);
+              if (id != null) onTersimpan(id);
+            },
+          ),
+          const SizedBox(height: 10),
+          OutlineRowButton(
+            label: 'Rekam Jalur di Lapangan',
+            icon: Symbols.footprint,
+            onPressed: () => context.go(Routes.peta),
           ),
         ],
       ),

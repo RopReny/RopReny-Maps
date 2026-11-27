@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'app_colors.dart';
 import 'app_spacing.dart';
 import 'app_typography.dart';
+import 'transisi_halus.dart';
 
 /// ThemeData terpusat RopReny Maps (tema terang "Alpine Utility").
 abstract final class AppTheme {
@@ -51,6 +52,7 @@ abstract final class AppTheme {
       fontFamily: AppTypography.body,
       textTheme: textTheme,
       splashFactory: InkSparkle.splashFactory,
+      pageTransitionsTheme: temaTransisiHalus,
       materialTapTargetSize: MaterialTapTargetSize.padded,
       visualDensity: VisualDensity.standard,
       appBarTheme: AppBarTheme(

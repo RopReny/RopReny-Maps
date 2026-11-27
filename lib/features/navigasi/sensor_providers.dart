@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/geo/geo.dart';
@@ -34,21 +35,36 @@ class ModeLatarNotifier extends Notifier<bool> {
   void atur(bool v) => state = v;
 }
 
+/// true saat aplikasi terlihat di layar. Saat diminimalkan, GPS & sensor dihentikan
+/// kecuali sedang merekam jejak (mode latar) — agar tidak melacak lokasi diam-diam & boros baterai.
+final appTerlihatProvider = NotifierProvider<AppTerlihatNotifier, bool>(AppTerlihatNotifier.new);
+
+class AppTerlihatNotifier extends Notifier<bool> {
+  @override
+  bool build() {
+    final siklus = AppLifecycleListener(
+      onStateChange: (s) => state = s == AppLifecycleState.resumed || s == AppLifecycleState.inactive,
+    );
+    ref.onDispose(siklus.dispose);
+    return true;
+  }
+}
+
+/// Sensor boleh berjalan: aplikasi terlihat, atau sedang merekam di latar.
+final sensorAktifProvider = Provider<bool>((ref) => ref.watch(appTerlihatProvider) || ref.watch(modeLatarProvider));
+
 /// Interval GPS adaptif sesuai pengaturan (PRD: hemat baterai).
 final setelanGpsProvider = Provider<SetelanGps>((ref) {
   final interval = ref.watch(pengaturanProvider.select((p) => p.interval));
   final latar = ref.watch(modeLatarProvider);
-  return switch (interval) {
-    IntervalGps.presisi => SetelanGps(intervalDetik: 2, jarakMinM: 1, latar: latar),
-    IntervalGps.hemat => SetelanGps(intervalDetik: 5, jarakMinM: 3, latar: latar),
-    IntervalGps.ultra => SetelanGps(intervalDetik: 30, jarakMinM: 15, latar: latar),
-  };
+  return SetelanGps(intervalDetik: interval.detik, jarakMinM: interval.meter, latar: latar);
 });
 
 /// Aliran posisi GPS. Kosong bila izin belum diberikan.
 final posisiProvider = StreamProvider<PosisiGps>((ref) async* {
   final izin = await ref.watch(izinLokasiProvider.future);
   if (izin != StatusIzinLokasi.diizinkan) return;
+  if (!ref.watch(sensorAktifProvider)) return;
   final service = ref.watch(lokasiServiceProvider);
   final terakhir = await service.terakhir();
   if (terakhir != null) yield terakhir;
@@ -56,10 +72,14 @@ final posisiProvider = StreamProvider<PosisiGps>((ref) async* {
 });
 
 /// Arah hadap dari magnetometer (derajat), null bila tidak tersedia.
-final arahProvider = StreamProvider<double?>((ref) => ref.watch(kompasServiceProvider).arah());
+final arahProvider = StreamProvider<double?>(
+  (ref) => ref.watch(appTerlihatProvider) ? ref.watch(kompasServiceProvider).arah() : const Stream.empty(),
+);
 
 /// Tekanan udara (hPa), null bila ponsel tidak punya barometer.
-final tekananProvider = StreamProvider<double?>((ref) => ref.watch(barometerServiceProvider).tekanan());
+final tekananProvider = StreamProvider<double?>(
+  (ref) => ref.watch(sensorAktifProvider) ? ref.watch(barometerServiceProvider).tekanan() : const Stream.empty(),
+);
 
 /// Ketinggian terbaik yang tersedia: barometer yang dikalibrasi ke GPS, atau GPS saja.
 final ketinggianProvider = NotifierProvider<KetinggianNotifier, ({double? meter, String sumber})>(

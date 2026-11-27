@@ -44,6 +44,9 @@ class TitikTracks extends Table {
 class Waypoints extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get trackId => integer().nullable().references(Tracks, #id, onDelete: KeyAction.setNull)();
+
+  /// Gunung tempat titik ditandai; titik hanya tampil di peta gunung ini. Null = data lama (versi ≤ 2).
+  TextColumn get gunungId => text().nullable()();
   TextColumn get nama => text()();
   TextColumn get kategori => text()();
   TextColumn get catatan => text().withDefault(const Constant(''))();
@@ -68,16 +71,45 @@ class JalurImpor extends Table {
   DateTimeColumn get dibuat => dateTime()();
 }
 
-@DriftDatabase(tables: [Tracks, TitikTracks, Waypoints, JalurImpor])
+/// Jalur baru buatan pengguna (dari GPX/KML atau rekaman sendiri) untuk gunung mana pun.
+class JalurPengguna extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get gunungId => text()();
+  TextColumn get nama => text()();
+
+  /// Garis basecamp → puncak: "lat,lon,ele;lat,lon,ele;..." (ele boleh kosong).
+  TextColumn get titik => text()();
+
+  /// Titik penting (pos, sumber air, ...) sebagai JSON: [{"nama","jenis","lat","lon","ele"}].
+  TextColumn get pos => text().withDefault(const Constant('[]'))();
+
+  /// Asal data, mis. "GPX: merbabu_selo.gpx" atau "Rekaman 12 Nov 2026".
+  TextColumn get sumber => text()();
+  DateTimeColumn get dibuat => dateTime()();
+}
+
+@DriftDatabase(tables: [Tracks, TitikTracks, Waypoints, JalurImpor, JalurPengguna])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'ropreny_maps'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 3;
 
   @override
-  MigrationStrategy get migration =>
-      MigrationStrategy(beforeOpen: (details) async => customStatement('PRAGMA foreign_keys = ON'));
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, dari, ke) async {
+      if (dari < 2) await m.createTable(jalurPengguna);
+      if (dari < 3) {
+        await m.addColumn(waypoints, waypoints.gunungId);
+        // Titik lama dari rekaman: ambil gunung dari rekamannya.
+        await customStatement(
+          'UPDATE waypoints SET gunung_id = (SELECT gunung_id FROM tracks WHERE tracks.id = waypoints.track_id) '
+          'WHERE track_id IS NOT NULL',
+        );
+      }
+    },
+    beforeOpen: (details) async => customStatement('PRAGMA foreign_keys = ON'),
+  );
 
   // ── Track ──────────────────────────────────────────────────────────
 
@@ -144,6 +176,8 @@ class AppDatabase extends _$AppDatabase {
 
   Stream<List<Waypoint>> semuaWaypoint() => (select(waypoints)..orderBy([(w) => OrderingTerm.desc(w.dibuat)])).watch();
 
+  Future<void> hapusWaypoint(int id) => (delete(waypoints)..where((w) => w.id.equals(id))).go();
+
   Future<List<Waypoint>> waypointTrack(int trackId) =>
       (select(waypoints)..where((w) => w.trackId.equals(trackId))).get();
 
@@ -155,4 +189,26 @@ class AppDatabase extends _$AppDatabase {
       (select(jalurImpor)..orderBy([(j) => OrderingTerm.desc(j.dibuat)])).watch();
 
   Future<void> hapusJalurImpor(int id) => (delete(jalurImpor)..where((j) => j.id.equals(id))).go();
+
+  // ── Jalur buatan pengguna ──────────────────────────────────────────
+
+  Future<int> simpanJalurPengguna(JalurPenggunaCompanion j) => into(jalurPengguna).insert(j);
+
+  Stream<List<JalurPenggunaData>> semuaJalurPengguna() =>
+      (select(jalurPengguna)..orderBy([(j) => OrderingTerm.asc(j.dibuat)])).watch();
+
+  Future<void> perbaruiPosJalurPengguna(int id, String posJson) =>
+      (update(jalurPengguna)..where((j) => j.id.equals(id))).write(JalurPenggunaCompanion(pos: Value(posJson)));
+
+  /// Ganti garis jalur (jalur di lapangan berubah) beserta titik penting yang masih berlaku.
+  Future<void> perbaruiGarisJalurPengguna(
+    int id, {
+    required String titik,
+    required String pos,
+    required String sumber,
+  }) => (update(jalurPengguna)..where((j) => j.id.equals(id))).write(
+    JalurPenggunaCompanion(titik: Value(titik), pos: Value(pos), sumber: Value(sumber)),
+  );
+
+  Future<void> hapusJalurPengguna(int id) => (delete(jalurPengguna)..where((j) => j.id.equals(id))).go();
 }

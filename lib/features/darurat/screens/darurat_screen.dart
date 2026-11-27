@@ -13,6 +13,8 @@ import '../../../core/utils/format.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/tab_app_bar.dart';
 import '../../../core/geo/geo.dart';
+import '../../../core/geo/koordinat.dart';
+import '../../profil/pengaturan_state.dart';
 import '../../../data/katalog/kontak_darurat.dart';
 import '../../../data/providers.dart';
 import '../../jalur/rencana_state.dart';
@@ -35,7 +37,7 @@ class DaruratScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final posisi = ref.watch(posisiProvider).value;
     final elev = ref.watch(ketinggianProvider).meter ?? posisi?.elevasi;
-    final gunungId = ref.watch(rencanaProvider)?.gunungId ?? gunungAktifDefault;
+    final gunungId = ref.watch(gunungDiPetaProvider) ?? gunungAktifDefault;
     final gunung = ref.watch(gunungProvider(gunungId));
     final namaGunung = gunung?.nama.replaceFirst('Gunung', 'Gn') ?? 'gunung';
     final pesan = posisi == null
@@ -469,6 +471,16 @@ class _KartuKoordinat extends ConsumerWidget {
                         posisi == null ? '--' : Geo.desimal(posisi.titik),
                         style: AppTypography.telemetrySm.copyWith(color: AppColors.ink),
                       ),
+                      // Format pilihan di Pengaturan (UTM untuk peta kertas/kompas) ikut ditampilkan.
+                      if (ref.watch(pengaturanProvider.select((p) => p.format)) == FormatKoordinat.utm) ...[
+                        const Divider(height: 20),
+                        Text('UTM', style: AppTypography.labelSm),
+                        const SizedBox(height: 2),
+                        SelectableText(
+                          posisi == null ? '--' : Geo.utm(posisi.titik),
+                          style: AppTypography.telemetrySm.copyWith(color: AppColors.ink),
+                        ),
+                      ],
                       const SizedBox(height: 12),
                       Row(
                         children: [

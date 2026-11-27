@@ -1035,6 +1035,15 @@ class $WaypointsTable extends Waypoints with TableInfo<$WaypointsTable, Waypoint
     requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways('REFERENCES tracks (id) ON DELETE SET NULL'),
   );
+  static const VerificationMeta _gunungIdMeta = const VerificationMeta('gunungId');
+  @override
+  late final GeneratedColumn<String> gunungId = GeneratedColumn<String>(
+    'gunung_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _namaMeta = const VerificationMeta('nama');
   @override
   late final GeneratedColumn<String> nama = GeneratedColumn<String>(
@@ -1122,6 +1131,7 @@ class $WaypointsTable extends Waypoints with TableInfo<$WaypointsTable, Waypoint
   List<GeneratedColumn> get $columns => [
     id,
     trackId,
+    gunungId,
     nama,
     kategori,
     catatan,
@@ -1146,6 +1156,9 @@ class $WaypointsTable extends Waypoints with TableInfo<$WaypointsTable, Waypoint
     }
     if (data.containsKey('track_id')) {
       context.handle(_trackIdMeta, trackId.isAcceptableOrUnknown(data['track_id']!, _trackIdMeta));
+    }
+    if (data.containsKey('gunung_id')) {
+      context.handle(_gunungIdMeta, gunungId.isAcceptableOrUnknown(data['gunung_id']!, _gunungIdMeta));
     }
     if (data.containsKey('nama')) {
       context.handle(_namaMeta, nama.isAcceptableOrUnknown(data['nama']!, _namaMeta));
@@ -1198,6 +1211,7 @@ class $WaypointsTable extends Waypoints with TableInfo<$WaypointsTable, Waypoint
     return Waypoint(
       id: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}id'])!,
       trackId: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}track_id']),
+      gunungId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}gunung_id']),
       nama: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}nama'])!,
       kategori: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}kategori'])!,
       catatan: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}catatan'])!,
@@ -1219,6 +1233,9 @@ class $WaypointsTable extends Waypoints with TableInfo<$WaypointsTable, Waypoint
 class Waypoint extends DataClass implements Insertable<Waypoint> {
   final int id;
   final int? trackId;
+
+  /// Gunung tempat titik ditandai; titik hanya tampil di peta gunung ini. Null = data lama (versi ≤ 2).
+  final String? gunungId;
   final String nama;
   final String kategori;
   final String catatan;
@@ -1231,6 +1248,7 @@ class Waypoint extends DataClass implements Insertable<Waypoint> {
   const Waypoint({
     required this.id,
     this.trackId,
+    this.gunungId,
     required this.nama,
     required this.kategori,
     required this.catatan,
@@ -1247,6 +1265,9 @@ class Waypoint extends DataClass implements Insertable<Waypoint> {
     map['id'] = Variable<int>(id);
     if (!nullToAbsent || trackId != null) {
       map['track_id'] = Variable<int>(trackId);
+    }
+    if (!nullToAbsent || gunungId != null) {
+      map['gunung_id'] = Variable<String>(gunungId);
     }
     map['nama'] = Variable<String>(nama);
     map['kategori'] = Variable<String>(kategori);
@@ -1268,6 +1289,7 @@ class Waypoint extends DataClass implements Insertable<Waypoint> {
     return WaypointsCompanion(
       id: Value(id),
       trackId: trackId == null && nullToAbsent ? const Value.absent() : Value(trackId),
+      gunungId: gunungId == null && nullToAbsent ? const Value.absent() : Value(gunungId),
       nama: Value(nama),
       kategori: Value(kategori),
       catatan: Value(catatan),
@@ -1285,6 +1307,7 @@ class Waypoint extends DataClass implements Insertable<Waypoint> {
     return Waypoint(
       id: serializer.fromJson<int>(json['id']),
       trackId: serializer.fromJson<int?>(json['trackId']),
+      gunungId: serializer.fromJson<String?>(json['gunungId']),
       nama: serializer.fromJson<String>(json['nama']),
       kategori: serializer.fromJson<String>(json['kategori']),
       catatan: serializer.fromJson<String>(json['catatan']),
@@ -1302,6 +1325,7 @@ class Waypoint extends DataClass implements Insertable<Waypoint> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'trackId': serializer.toJson<int?>(trackId),
+      'gunungId': serializer.toJson<String?>(gunungId),
       'nama': serializer.toJson<String>(nama),
       'kategori': serializer.toJson<String>(kategori),
       'catatan': serializer.toJson<String>(catatan),
@@ -1317,6 +1341,7 @@ class Waypoint extends DataClass implements Insertable<Waypoint> {
   Waypoint copyWith({
     int? id,
     Value<int?> trackId = const Value.absent(),
+    Value<String?> gunungId = const Value.absent(),
     String? nama,
     String? kategori,
     String? catatan,
@@ -1329,6 +1354,7 @@ class Waypoint extends DataClass implements Insertable<Waypoint> {
   }) => Waypoint(
     id: id ?? this.id,
     trackId: trackId.present ? trackId.value : this.trackId,
+    gunungId: gunungId.present ? gunungId.value : this.gunungId,
     nama: nama ?? this.nama,
     kategori: kategori ?? this.kategori,
     catatan: catatan ?? this.catatan,
@@ -1343,6 +1369,7 @@ class Waypoint extends DataClass implements Insertable<Waypoint> {
     return Waypoint(
       id: data.id.present ? data.id.value : this.id,
       trackId: data.trackId.present ? data.trackId.value : this.trackId,
+      gunungId: data.gunungId.present ? data.gunungId.value : this.gunungId,
       nama: data.nama.present ? data.nama.value : this.nama,
       kategori: data.kategori.present ? data.kategori.value : this.kategori,
       catatan: data.catatan.present ? data.catatan.value : this.catatan,
@@ -1360,6 +1387,7 @@ class Waypoint extends DataClass implements Insertable<Waypoint> {
     return (StringBuffer('Waypoint(')
           ..write('id: $id, ')
           ..write('trackId: $trackId, ')
+          ..write('gunungId: $gunungId, ')
           ..write('nama: $nama, ')
           ..write('kategori: $kategori, ')
           ..write('catatan: $catatan, ')
@@ -1375,13 +1403,14 @@ class Waypoint extends DataClass implements Insertable<Waypoint> {
 
   @override
   int get hashCode =>
-      Object.hash(id, trackId, nama, kategori, catatan, lat, lon, elevasi, fotoPath, dibuat, statusSinkron);
+      Object.hash(id, trackId, gunungId, nama, kategori, catatan, lat, lon, elevasi, fotoPath, dibuat, statusSinkron);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is Waypoint &&
           other.id == this.id &&
           other.trackId == this.trackId &&
+          other.gunungId == this.gunungId &&
           other.nama == this.nama &&
           other.kategori == this.kategori &&
           other.catatan == this.catatan &&
@@ -1396,6 +1425,7 @@ class Waypoint extends DataClass implements Insertable<Waypoint> {
 class WaypointsCompanion extends UpdateCompanion<Waypoint> {
   final Value<int> id;
   final Value<int?> trackId;
+  final Value<String?> gunungId;
   final Value<String> nama;
   final Value<String> kategori;
   final Value<String> catatan;
@@ -1408,6 +1438,7 @@ class WaypointsCompanion extends UpdateCompanion<Waypoint> {
   const WaypointsCompanion({
     this.id = const Value.absent(),
     this.trackId = const Value.absent(),
+    this.gunungId = const Value.absent(),
     this.nama = const Value.absent(),
     this.kategori = const Value.absent(),
     this.catatan = const Value.absent(),
@@ -1421,6 +1452,7 @@ class WaypointsCompanion extends UpdateCompanion<Waypoint> {
   WaypointsCompanion.insert({
     this.id = const Value.absent(),
     this.trackId = const Value.absent(),
+    this.gunungId = const Value.absent(),
     required String nama,
     required String kategori,
     this.catatan = const Value.absent(),
@@ -1438,6 +1470,7 @@ class WaypointsCompanion extends UpdateCompanion<Waypoint> {
   static Insertable<Waypoint> custom({
     Expression<int>? id,
     Expression<int>? trackId,
+    Expression<String>? gunungId,
     Expression<String>? nama,
     Expression<String>? kategori,
     Expression<String>? catatan,
@@ -1451,6 +1484,7 @@ class WaypointsCompanion extends UpdateCompanion<Waypoint> {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (trackId != null) 'track_id': trackId,
+      if (gunungId != null) 'gunung_id': gunungId,
       if (nama != null) 'nama': nama,
       if (kategori != null) 'kategori': kategori,
       if (catatan != null) 'catatan': catatan,
@@ -1466,6 +1500,7 @@ class WaypointsCompanion extends UpdateCompanion<Waypoint> {
   WaypointsCompanion copyWith({
     Value<int>? id,
     Value<int?>? trackId,
+    Value<String?>? gunungId,
     Value<String>? nama,
     Value<String>? kategori,
     Value<String>? catatan,
@@ -1479,6 +1514,7 @@ class WaypointsCompanion extends UpdateCompanion<Waypoint> {
     return WaypointsCompanion(
       id: id ?? this.id,
       trackId: trackId ?? this.trackId,
+      gunungId: gunungId ?? this.gunungId,
       nama: nama ?? this.nama,
       kategori: kategori ?? this.kategori,
       catatan: catatan ?? this.catatan,
@@ -1499,6 +1535,9 @@ class WaypointsCompanion extends UpdateCompanion<Waypoint> {
     }
     if (trackId.present) {
       map['track_id'] = Variable<int>(trackId.value);
+    }
+    if (gunungId.present) {
+      map['gunung_id'] = Variable<String>(gunungId.value);
     }
     if (nama.present) {
       map['nama'] = Variable<String>(nama.value);
@@ -1535,6 +1574,7 @@ class WaypointsCompanion extends UpdateCompanion<Waypoint> {
     return (StringBuffer('WaypointsCompanion(')
           ..write('id: $id, ')
           ..write('trackId: $trackId, ')
+          ..write('gunungId: $gunungId, ')
           ..write('nama: $nama, ')
           ..write('kategori: $kategori, ')
           ..write('catatan: $catatan, ')
@@ -1849,6 +1889,388 @@ class JalurImporCompanion extends UpdateCompanion<JalurImporData> {
   }
 }
 
+class $JalurPenggunaTable extends JalurPengguna with TableInfo<$JalurPenggunaTable, JalurPenggunaData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $JalurPenggunaTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'),
+  );
+  static const VerificationMeta _gunungIdMeta = const VerificationMeta('gunungId');
+  @override
+  late final GeneratedColumn<String> gunungId = GeneratedColumn<String>(
+    'gunung_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _namaMeta = const VerificationMeta('nama');
+  @override
+  late final GeneratedColumn<String> nama = GeneratedColumn<String>(
+    'nama',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titikMeta = const VerificationMeta('titik');
+  @override
+  late final GeneratedColumn<String> titik = GeneratedColumn<String>(
+    'titik',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _posMeta = const VerificationMeta('pos');
+  @override
+  late final GeneratedColumn<String> pos = GeneratedColumn<String>(
+    'pos',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _sumberMeta = const VerificationMeta('sumber');
+  @override
+  late final GeneratedColumn<String> sumber = GeneratedColumn<String>(
+    'sumber',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dibuatMeta = const VerificationMeta('dibuat');
+  @override
+  late final GeneratedColumn<DateTime> dibuat = GeneratedColumn<DateTime>(
+    'dibuat',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, gunungId, nama, titik, pos, sumber, dibuat];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'jalur_pengguna';
+  @override
+  VerificationContext validateIntegrity(Insertable<JalurPenggunaData> instance, {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('gunung_id')) {
+      context.handle(_gunungIdMeta, gunungId.isAcceptableOrUnknown(data['gunung_id']!, _gunungIdMeta));
+    } else if (isInserting) {
+      context.missing(_gunungIdMeta);
+    }
+    if (data.containsKey('nama')) {
+      context.handle(_namaMeta, nama.isAcceptableOrUnknown(data['nama']!, _namaMeta));
+    } else if (isInserting) {
+      context.missing(_namaMeta);
+    }
+    if (data.containsKey('titik')) {
+      context.handle(_titikMeta, titik.isAcceptableOrUnknown(data['titik']!, _titikMeta));
+    } else if (isInserting) {
+      context.missing(_titikMeta);
+    }
+    if (data.containsKey('pos')) {
+      context.handle(_posMeta, pos.isAcceptableOrUnknown(data['pos']!, _posMeta));
+    }
+    if (data.containsKey('sumber')) {
+      context.handle(_sumberMeta, sumber.isAcceptableOrUnknown(data['sumber']!, _sumberMeta));
+    } else if (isInserting) {
+      context.missing(_sumberMeta);
+    }
+    if (data.containsKey('dibuat')) {
+      context.handle(_dibuatMeta, dibuat.isAcceptableOrUnknown(data['dibuat']!, _dibuatMeta));
+    } else if (isInserting) {
+      context.missing(_dibuatMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  JalurPenggunaData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return JalurPenggunaData(
+      id: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      gunungId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}gunung_id'])!,
+      nama: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}nama'])!,
+      titik: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}titik'])!,
+      pos: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}pos'])!,
+      sumber: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}sumber'])!,
+      dibuat: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}dibuat'])!,
+    );
+  }
+
+  @override
+  $JalurPenggunaTable createAlias(String alias) {
+    return $JalurPenggunaTable(attachedDatabase, alias);
+  }
+}
+
+class JalurPenggunaData extends DataClass implements Insertable<JalurPenggunaData> {
+  final int id;
+  final String gunungId;
+  final String nama;
+
+  /// Garis basecamp → puncak: "lat,lon,ele;lat,lon,ele;..." (ele boleh kosong).
+  final String titik;
+
+  /// Titik penting (pos, sumber air, ...) sebagai JSON: [{"nama","jenis","lat","lon","ele"}].
+  final String pos;
+
+  /// Asal data, mis. "GPX: merbabu_selo.gpx" atau "Rekaman 12 Nov 2026".
+  final String sumber;
+  final DateTime dibuat;
+  const JalurPenggunaData({
+    required this.id,
+    required this.gunungId,
+    required this.nama,
+    required this.titik,
+    required this.pos,
+    required this.sumber,
+    required this.dibuat,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['gunung_id'] = Variable<String>(gunungId);
+    map['nama'] = Variable<String>(nama);
+    map['titik'] = Variable<String>(titik);
+    map['pos'] = Variable<String>(pos);
+    map['sumber'] = Variable<String>(sumber);
+    map['dibuat'] = Variable<DateTime>(dibuat);
+    return map;
+  }
+
+  JalurPenggunaCompanion toCompanion(bool nullToAbsent) {
+    return JalurPenggunaCompanion(
+      id: Value(id),
+      gunungId: Value(gunungId),
+      nama: Value(nama),
+      titik: Value(titik),
+      pos: Value(pos),
+      sumber: Value(sumber),
+      dibuat: Value(dibuat),
+    );
+  }
+
+  factory JalurPenggunaData.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return JalurPenggunaData(
+      id: serializer.fromJson<int>(json['id']),
+      gunungId: serializer.fromJson<String>(json['gunungId']),
+      nama: serializer.fromJson<String>(json['nama']),
+      titik: serializer.fromJson<String>(json['titik']),
+      pos: serializer.fromJson<String>(json['pos']),
+      sumber: serializer.fromJson<String>(json['sumber']),
+      dibuat: serializer.fromJson<DateTime>(json['dibuat']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'gunungId': serializer.toJson<String>(gunungId),
+      'nama': serializer.toJson<String>(nama),
+      'titik': serializer.toJson<String>(titik),
+      'pos': serializer.toJson<String>(pos),
+      'sumber': serializer.toJson<String>(sumber),
+      'dibuat': serializer.toJson<DateTime>(dibuat),
+    };
+  }
+
+  JalurPenggunaData copyWith({
+    int? id,
+    String? gunungId,
+    String? nama,
+    String? titik,
+    String? pos,
+    String? sumber,
+    DateTime? dibuat,
+  }) => JalurPenggunaData(
+    id: id ?? this.id,
+    gunungId: gunungId ?? this.gunungId,
+    nama: nama ?? this.nama,
+    titik: titik ?? this.titik,
+    pos: pos ?? this.pos,
+    sumber: sumber ?? this.sumber,
+    dibuat: dibuat ?? this.dibuat,
+  );
+  JalurPenggunaData copyWithCompanion(JalurPenggunaCompanion data) {
+    return JalurPenggunaData(
+      id: data.id.present ? data.id.value : this.id,
+      gunungId: data.gunungId.present ? data.gunungId.value : this.gunungId,
+      nama: data.nama.present ? data.nama.value : this.nama,
+      titik: data.titik.present ? data.titik.value : this.titik,
+      pos: data.pos.present ? data.pos.value : this.pos,
+      sumber: data.sumber.present ? data.sumber.value : this.sumber,
+      dibuat: data.dibuat.present ? data.dibuat.value : this.dibuat,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('JalurPenggunaData(')
+          ..write('id: $id, ')
+          ..write('gunungId: $gunungId, ')
+          ..write('nama: $nama, ')
+          ..write('titik: $titik, ')
+          ..write('pos: $pos, ')
+          ..write('sumber: $sumber, ')
+          ..write('dibuat: $dibuat')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, gunungId, nama, titik, pos, sumber, dibuat);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is JalurPenggunaData &&
+          other.id == this.id &&
+          other.gunungId == this.gunungId &&
+          other.nama == this.nama &&
+          other.titik == this.titik &&
+          other.pos == this.pos &&
+          other.sumber == this.sumber &&
+          other.dibuat == this.dibuat);
+}
+
+class JalurPenggunaCompanion extends UpdateCompanion<JalurPenggunaData> {
+  final Value<int> id;
+  final Value<String> gunungId;
+  final Value<String> nama;
+  final Value<String> titik;
+  final Value<String> pos;
+  final Value<String> sumber;
+  final Value<DateTime> dibuat;
+  const JalurPenggunaCompanion({
+    this.id = const Value.absent(),
+    this.gunungId = const Value.absent(),
+    this.nama = const Value.absent(),
+    this.titik = const Value.absent(),
+    this.pos = const Value.absent(),
+    this.sumber = const Value.absent(),
+    this.dibuat = const Value.absent(),
+  });
+  JalurPenggunaCompanion.insert({
+    this.id = const Value.absent(),
+    required String gunungId,
+    required String nama,
+    required String titik,
+    this.pos = const Value.absent(),
+    required String sumber,
+    required DateTime dibuat,
+  }) : gunungId = Value(gunungId),
+       nama = Value(nama),
+       titik = Value(titik),
+       sumber = Value(sumber),
+       dibuat = Value(dibuat);
+  static Insertable<JalurPenggunaData> custom({
+    Expression<int>? id,
+    Expression<String>? gunungId,
+    Expression<String>? nama,
+    Expression<String>? titik,
+    Expression<String>? pos,
+    Expression<String>? sumber,
+    Expression<DateTime>? dibuat,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (gunungId != null) 'gunung_id': gunungId,
+      if (nama != null) 'nama': nama,
+      if (titik != null) 'titik': titik,
+      if (pos != null) 'pos': pos,
+      if (sumber != null) 'sumber': sumber,
+      if (dibuat != null) 'dibuat': dibuat,
+    });
+  }
+
+  JalurPenggunaCompanion copyWith({
+    Value<int>? id,
+    Value<String>? gunungId,
+    Value<String>? nama,
+    Value<String>? titik,
+    Value<String>? pos,
+    Value<String>? sumber,
+    Value<DateTime>? dibuat,
+  }) {
+    return JalurPenggunaCompanion(
+      id: id ?? this.id,
+      gunungId: gunungId ?? this.gunungId,
+      nama: nama ?? this.nama,
+      titik: titik ?? this.titik,
+      pos: pos ?? this.pos,
+      sumber: sumber ?? this.sumber,
+      dibuat: dibuat ?? this.dibuat,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (gunungId.present) {
+      map['gunung_id'] = Variable<String>(gunungId.value);
+    }
+    if (nama.present) {
+      map['nama'] = Variable<String>(nama.value);
+    }
+    if (titik.present) {
+      map['titik'] = Variable<String>(titik.value);
+    }
+    if (pos.present) {
+      map['pos'] = Variable<String>(pos.value);
+    }
+    if (sumber.present) {
+      map['sumber'] = Variable<String>(sumber.value);
+    }
+    if (dibuat.present) {
+      map['dibuat'] = Variable<DateTime>(dibuat.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('JalurPenggunaCompanion(')
+          ..write('id: $id, ')
+          ..write('gunungId: $gunungId, ')
+          ..write('nama: $nama, ')
+          ..write('titik: $titik, ')
+          ..write('pos: $pos, ')
+          ..write('sumber: $sumber, ')
+          ..write('dibuat: $dibuat')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -1856,10 +2278,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $TitikTracksTable titikTracks = $TitikTracksTable(this);
   late final $WaypointsTable waypoints = $WaypointsTable(this);
   late final $JalurImporTable jalurImpor = $JalurImporTable(this);
+  late final $JalurPenggunaTable jalurPengguna = $JalurPenggunaTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables => allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [tracks, titikTracks, waypoints, jalurImpor];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [tracks, titikTracks, waypoints, jalurImpor, jalurPengguna];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
     WritePropagation(
@@ -2556,6 +2979,7 @@ typedef $$WaypointsTableCreateCompanionBuilder =
     WaypointsCompanion Function({
       Value<int> id,
       Value<int?> trackId,
+      Value<String?> gunungId,
       required String nama,
       required String kategori,
       Value<String> catatan,
@@ -2570,6 +2994,7 @@ typedef $$WaypointsTableUpdateCompanionBuilder =
     WaypointsCompanion Function({
       Value<int> id,
       Value<int?> trackId,
+      Value<String?> gunungId,
       Value<String> nama,
       Value<String> kategori,
       Value<String> catatan,
@@ -2605,6 +3030,9 @@ class $$WaypointsTableFilterComposer extends Composer<_$AppDatabase, $WaypointsT
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnFilters<int> get id => $composableBuilder(column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get gunungId =>
+      $composableBuilder(column: $table.gunungId, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get nama => $composableBuilder(column: $table.nama, builder: (column) => ColumnFilters(column));
 
@@ -2658,6 +3086,9 @@ class $$WaypointsTableOrderingComposer extends Composer<_$AppDatabase, $Waypoint
     super.$removeJoinBuilderFromRootComposer,
   });
   ColumnOrderings<int> get id => $composableBuilder(column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get gunungId =>
+      $composableBuilder(column: $table.gunungId, builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<String> get nama =>
       $composableBuilder(column: $table.nama, builder: (column) => ColumnOrderings(column));
@@ -2714,6 +3145,8 @@ class $$WaypointsTableAnnotationComposer extends Composer<_$AppDatabase, $Waypoi
     super.$removeJoinBuilderFromRootComposer,
   });
   GeneratedColumn<int> get id => $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get gunungId => $composableBuilder(column: $table.gunungId, builder: (column) => column);
 
   GeneratedColumn<String> get nama => $composableBuilder(column: $table.nama, builder: (column) => column);
 
@@ -2780,6 +3213,7 @@ class $$WaypointsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<int?> trackId = const Value.absent(),
+                Value<String?> gunungId = const Value.absent(),
                 Value<String> nama = const Value.absent(),
                 Value<String> kategori = const Value.absent(),
                 Value<String> catatan = const Value.absent(),
@@ -2792,6 +3226,7 @@ class $$WaypointsTableTableManager
               }) => WaypointsCompanion(
                 id: id,
                 trackId: trackId,
+                gunungId: gunungId,
                 nama: nama,
                 kategori: kategori,
                 catatan: catatan,
@@ -2806,6 +3241,7 @@ class $$WaypointsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<int?> trackId = const Value.absent(),
+                Value<String?> gunungId = const Value.absent(),
                 required String nama,
                 required String kategori,
                 Value<String> catatan = const Value.absent(),
@@ -2818,6 +3254,7 @@ class $$WaypointsTableTableManager
               }) => WaypointsCompanion.insert(
                 id: id,
                 trackId: trackId,
+                gunungId: gunungId,
                 nama: nama,
                 kategori: kategori,
                 catatan: catatan,
@@ -3026,6 +3463,185 @@ typedef $$JalurImporTableProcessedTableManager =
       JalurImporData,
       PrefetchHooks Function()
     >;
+typedef $$JalurPenggunaTableCreateCompanionBuilder =
+    JalurPenggunaCompanion Function({
+      Value<int> id,
+      required String gunungId,
+      required String nama,
+      required String titik,
+      Value<String> pos,
+      required String sumber,
+      required DateTime dibuat,
+    });
+typedef $$JalurPenggunaTableUpdateCompanionBuilder =
+    JalurPenggunaCompanion Function({
+      Value<int> id,
+      Value<String> gunungId,
+      Value<String> nama,
+      Value<String> titik,
+      Value<String> pos,
+      Value<String> sumber,
+      Value<DateTime> dibuat,
+    });
+
+class $$JalurPenggunaTableFilterComposer extends Composer<_$AppDatabase, $JalurPenggunaTable> {
+  $$JalurPenggunaTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get gunungId =>
+      $composableBuilder(column: $table.gunungId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get nama => $composableBuilder(column: $table.nama, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get titik =>
+      $composableBuilder(column: $table.titik, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get pos => $composableBuilder(column: $table.pos, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get sumber =>
+      $composableBuilder(column: $table.sumber, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get dibuat =>
+      $composableBuilder(column: $table.dibuat, builder: (column) => ColumnFilters(column));
+}
+
+class $$JalurPenggunaTableOrderingComposer extends Composer<_$AppDatabase, $JalurPenggunaTable> {
+  $$JalurPenggunaTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get gunungId =>
+      $composableBuilder(column: $table.gunungId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get nama =>
+      $composableBuilder(column: $table.nama, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get titik =>
+      $composableBuilder(column: $table.titik, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get pos =>
+      $composableBuilder(column: $table.pos, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get sumber =>
+      $composableBuilder(column: $table.sumber, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get dibuat =>
+      $composableBuilder(column: $table.dibuat, builder: (column) => ColumnOrderings(column));
+}
+
+class $$JalurPenggunaTableAnnotationComposer extends Composer<_$AppDatabase, $JalurPenggunaTable> {
+  $$JalurPenggunaTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id => $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get gunungId => $composableBuilder(column: $table.gunungId, builder: (column) => column);
+
+  GeneratedColumn<String> get nama => $composableBuilder(column: $table.nama, builder: (column) => column);
+
+  GeneratedColumn<String> get titik => $composableBuilder(column: $table.titik, builder: (column) => column);
+
+  GeneratedColumn<String> get pos => $composableBuilder(column: $table.pos, builder: (column) => column);
+
+  GeneratedColumn<String> get sumber => $composableBuilder(column: $table.sumber, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get dibuat => $composableBuilder(column: $table.dibuat, builder: (column) => column);
+}
+
+class $$JalurPenggunaTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $JalurPenggunaTable,
+          JalurPenggunaData,
+          $$JalurPenggunaTableFilterComposer,
+          $$JalurPenggunaTableOrderingComposer,
+          $$JalurPenggunaTableAnnotationComposer,
+          $$JalurPenggunaTableCreateCompanionBuilder,
+          $$JalurPenggunaTableUpdateCompanionBuilder,
+          (JalurPenggunaData, BaseReferences<_$AppDatabase, $JalurPenggunaTable, JalurPenggunaData>),
+          JalurPenggunaData,
+          PrefetchHooks Function()
+        > {
+  $$JalurPenggunaTableTableManager(_$AppDatabase db, $JalurPenggunaTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () => $$JalurPenggunaTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$JalurPenggunaTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$JalurPenggunaTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> gunungId = const Value.absent(),
+                Value<String> nama = const Value.absent(),
+                Value<String> titik = const Value.absent(),
+                Value<String> pos = const Value.absent(),
+                Value<String> sumber = const Value.absent(),
+                Value<DateTime> dibuat = const Value.absent(),
+              }) => JalurPenggunaCompanion(
+                id: id,
+                gunungId: gunungId,
+                nama: nama,
+                titik: titik,
+                pos: pos,
+                sumber: sumber,
+                dibuat: dibuat,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String gunungId,
+                required String nama,
+                required String titik,
+                Value<String> pos = const Value.absent(),
+                required String sumber,
+                required DateTime dibuat,
+              }) => JalurPenggunaCompanion.insert(
+                id: id,
+                gunungId: gunungId,
+                nama: nama,
+                titik: titik,
+                pos: pos,
+                sumber: sumber,
+                dibuat: dibuat,
+              ),
+          withReferenceMapper: (p0) => p0.map((e) => (e.readTable(table), BaseReferences(db, table, e))).toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$JalurPenggunaTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $JalurPenggunaTable,
+      JalurPenggunaData,
+      $$JalurPenggunaTableFilterComposer,
+      $$JalurPenggunaTableOrderingComposer,
+      $$JalurPenggunaTableAnnotationComposer,
+      $$JalurPenggunaTableCreateCompanionBuilder,
+      $$JalurPenggunaTableUpdateCompanionBuilder,
+      (JalurPenggunaData, BaseReferences<_$AppDatabase, $JalurPenggunaTable, JalurPenggunaData>),
+      JalurPenggunaData,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3034,4 +3650,5 @@ class $AppDatabaseManager {
   $$TitikTracksTableTableManager get titikTracks => $$TitikTracksTableTableManager(_db, _db.titikTracks);
   $$WaypointsTableTableManager get waypoints => $$WaypointsTableTableManager(_db, _db.waypoints);
   $$JalurImporTableTableManager get jalurImpor => $$JalurImporTableTableManager(_db, _db.jalurImpor);
+  $$JalurPenggunaTableTableManager get jalurPengguna => $$JalurPenggunaTableTableManager(_db, _db.jalurPengguna);
 }

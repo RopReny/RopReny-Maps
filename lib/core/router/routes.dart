@@ -23,6 +23,12 @@ abstract final class Routes {
   static const saya = '/saya';
   static const pengaturan = '/saya/pengaturan'; // 19
 
+  /// Gambar jalur sendiri di peta gunung (layar penuh).
+  static String gambarJalur(String gunungId) => '/gambar-jalur/$gunungId';
+
+  /// Tambah/ubah titik penting jalur buatan sendiri.
+  static String kelolaTitik(String gunungId, String jalurId) => '/gambar-jalur/$gunungId/titik/$jalurId';
+
   /// Peta layar penuh (tanpa header & tab), kompas tetap tampil.
   static const petaLayarPenuh = '/peta-penuh';
 

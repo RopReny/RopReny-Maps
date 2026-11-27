@@ -10,7 +10,7 @@ import '../map/penanda_peta.dart';
 import '../peta_state.dart';
 
 /// Geometri skematik Gunung Bawakaraeng dalam koordinat ternormalisasi (0–1).
-/// Hanya untuk pratinjau (web & widget test) — di Android/iOS dipakai peta MapLibre asli.
+/// Hanya untuk pratinjau (web & widget test) — di Android/iOS dipakai peta Mapbox asli.
 abstract final class SkemaPeta {
   static const basecamp = Offset(0.2, 0.97);
   static const pos1 = Offset(0.31, 0.78);
@@ -67,7 +67,7 @@ class _PetaSkematikPainter extends CustomPainter {
   final ModePeta mode;
   final bool label;
 
-  bool get _satelit => lapisan.jenis == JenisPeta.satelit;
+  bool get _satelit => lapisan.jenis.pakaiSatelit;
 
   @override
   void paint(Canvas canvas, Size size) {

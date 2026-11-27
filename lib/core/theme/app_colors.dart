@@ -53,10 +53,19 @@ abstract final class AppColors {
   static const trailB = Color(0xFF7B4FB8);
   static const trailC = Color(0xFF00838F);
 
+  /// Jalur buatan pengguna (D, E, F, ...).
+  static const trailD = Color(0xFFB5461A);
+  static const trailE = Color(0xFF2E7D32);
+  static const trailF = Color(0xFFAD1457);
+
   static Color trail(String kode) => switch (kode) {
+    'A' => trailA,
     'B' => trailB,
     'C' => trailC,
-    _ => trailA,
+    'D' => trailD,
+    'E' => trailE,
+    'F' => trailF,
+    _ => const [trailD, trailE, trailF][kode.codeUnitAt(0) % 3],
   };
 
   /// Bayangan lembut untuk kontrol mengambang & bottom sheet.

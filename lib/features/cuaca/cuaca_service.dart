@@ -9,6 +9,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../core/geo/geo.dart';
 import '../../data/models/jalur.dart';
 import '../../data/providers.dart';
+import '../navigasi/waktu_terang_provider.dart';
 
 /// Kondisi cuaca dari kode WMO (Open-Meteo).
 ({String label, IconData ikon}) kondisiWmo(int kode) => switch (kode) {
@@ -161,9 +162,12 @@ List<TitikZona> zonaGunung(List<Jalur> jalur) {
 
 /// Mengambil prakiraan Open-Meteo (tanpa API key) dan menyimpannya sebagai cache offline.
 class CuacaService {
-  CuacaService(this._client);
+  CuacaService(this._client, {DateTime Function()? jam}) : _jam = jam ?? DateTime.now;
 
   final http.Client _client;
+
+  /// Jam untuk memotong prakiraan per jam yang sudah lewat (bisa diganti di pengujian).
+  final DateTime Function() _jam;
 
   Future<CuacaGunung> ambil(List<TitikZona> zona) async {
     final uri = Uri.https('api.open-meteo.com', '/v1/forecast', {
@@ -181,9 +185,9 @@ class CuacaService {
     if (res.statusCode != 200) throw Exception('Open-Meteo ${res.statusCode}');
     final body = jsonDecode(res.body);
     final daftar = body is List ? body : [body];
-    final sekarang = DateTime.now();
+    final sekarang = _jam();
     return CuacaGunung(
-      diambil: sekarang,
+      diambil: DateTime.now(),
       zona: [for (var i = 0; i < zona.length; i++) _zona(zona[i], daftar[i] as Map<String, dynamic>, sekarang)],
     );
   }
@@ -229,7 +233,9 @@ final httpClientProvider = Provider<http.Client>((ref) {
   return c;
 });
 
-final cuacaServiceProvider = Provider<CuacaService>((ref) => CuacaService(ref.watch(httpClientProvider)));
+final cuacaServiceProvider = Provider<CuacaService>(
+  (ref) => CuacaService(ref.watch(httpClientProvider), jam: ref.watch(jamSekarangProvider)),
+);
 
 /// Selang pembaruan otomatis cuaca selama aplikasi terbuka. Null = mati (dipakai di test).
 /// Open-Meteo memperbarui kondisi terkini tiap 15 menit, jadi 10 menit cukup untuk selalu segar.

@@ -19,6 +19,7 @@ import '../../navigasi/sensor_providers.dart';
 import '../../navigasi/tujuan_provider.dart';
 import '../../navigasi/waktu_terang_provider.dart';
 import '../map/penanda_peta.dart';
+import '../../jalur/rencana_state.dart';
 import '../peta_state.dart';
 
 String _durasiSingkat(Duration d) {
@@ -315,7 +316,7 @@ class _PilihTujuan extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final rekaman = ref.watch(rekamanProvider);
     final jalur = ref.watch(jalurAktifProvider);
-    final waypoint = ref.watch(waypointDbProvider).value ?? const [];
+    final waypoint = ref.watch(titikGunungProvider(ref.watch(gunungDiPetaProvider) ?? gunungAktifDefault));
     final posisi = ref.watch(posisiProvider).value?.titik;
     String jarak(LatLon t) => posisi == null ? '' : Fmt.km(Geo.jarak(posisi, t) / 1000);
 
@@ -387,7 +388,7 @@ class _PilihTujuan extends ConsumerWidget {
               trailing: const Icon(Symbols.open_in_new, color: AppColors.navy),
               onTap: () {
                 onPilih();
-                bukaRuteBasecamp(context, posJalur.first.lokasi!);
+                bukaRuteBasecamp(context, ref, posJalur.first.lokasi!);
               },
             ),
           ),
@@ -442,13 +443,20 @@ class TombolRuteBasecamp extends ConsumerWidget {
       label: 'Rute Jalan ke Basecamp ${jalur.jalur.basecamp.nama}',
       icon: Symbols.directions_car,
       expand: true,
-      onPressed: () => bukaRuteBasecamp(context, basecamp!.lokasi!),
+      onPressed: () => bukaRuteBasecamp(context, ref, basecamp!.lokasi!),
     );
   }
 }
 
-Future<void> bukaRuteBasecamp(BuildContext context, LatLon basecamp) async {
-  final ok = await bukaRuteJalan(basecamp);
+/// Rute jalan raya dari posisi GPS ponsel (atau posisi terakhir yang diketahui) ke basecamp.
+Future<void> bukaRuteBasecamp(BuildContext context, WidgetRef ref, LatLon basecamp) async {
+  final asal = ref.read(posisiProvider).value?.titik ?? (await ref.read(lokasiServiceProvider).terakhir())?.titik;
+  if (asal == null && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Posisi GPS belum didapat — Google Maps akan memakai lokasinya sendiri.')),
+    );
+  }
+  final ok = await bukaRuteJalan(basecamp, asal: asal);
   if (!ok && context.mounted) {
     ScaffoldMessenger.of(
       context,

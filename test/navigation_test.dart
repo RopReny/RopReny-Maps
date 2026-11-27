@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ropreny_maps/features/navigasi/waktu_terang_provider.dart';
 import 'package:ropreny_maps/core/geo/geo.dart';
 import 'package:ropreny_maps/core/router/routes.dart';
 import 'package:ropreny_maps/core/sensors/sensor_services.dart';
@@ -16,6 +17,7 @@ import 'package:ropreny_maps/features/jalur/screens/jalur_screen.dart';
 import 'package:ropreny_maps/features/jalur/screens/rencana_pendakian_screen.dart';
 import 'package:ropreny_maps/features/persiapan/screens/perlengkapan_screen.dart';
 import 'package:ropreny_maps/features/navigasi/rekaman_notifier.dart';
+import 'package:ropreny_maps/features/navigasi/sensor_providers.dart';
 import 'package:ropreny_maps/features/onboarding/screens/izin_lokasi_screen.dart';
 import 'package:ropreny_maps/features/onboarding/screens/onboarding_screen.dart';
 import 'package:ropreny_maps/features/pendakian/screens/ringkasan_screen.dart';
@@ -139,7 +141,7 @@ void main() {
 
     await tapSetelahScroll(tester, find.byTooltip('Tandai titik'));
     await tester.pumpAndSettle();
-    expect(find.text('Tandai Titik Pos (Waypoint)'), findsOneWidget);
+    expect(find.text('Tandai Titik Penting'), findsOneWidget);
     await tester.tap(find.text('Simpan Titik'));
     await tester.pumpAndSettle();
     expect(find.text('Titik tersimpan'), findsOneWidget);
@@ -162,7 +164,18 @@ void main() {
   });
 
   testWidgets('Rekam jejak nyata: mulai → titik GPS → selesai → ringkasan → riwayat', (tester) async {
-    final app = await pumpApp(tester, lokasi: Routes.peta);
+    // Jam tetap pagi agar peringatan "gelap sebentar lagi" tidak menutupi layar saat test dijalankan sore hari.
+    final app = await pumpApp(
+      tester,
+      lokasi: Routes.peta,
+      tambahan: [
+        jamSekarangProvider.overrideWithValue(() => DateTime(2026, 11, 26, 9, 45)),
+        matahariProvider.overrideWithValue((
+          terbit: DateTime(2026, 11, 26, 5, 37),
+          terbenam: DateTime(2026, 11, 26, 17, 59),
+        )),
+      ],
+    );
     await tester.pumpAndSettle();
 
     await tapSetelahScroll(tester, find.text('Mulai Rekam'));
@@ -205,6 +218,80 @@ void main() {
     await tester.tap(find.text('Simpan Pengaturan'));
     await tester.pumpAndSettle();
     expect(find.byType(SayaScreen), findsOneWidget);
+  });
+
+  testWidgets('Jalan pelan: garis jejak tetap tersambung & mengikuti posisi terkini', (tester) async {
+    final app = await pumpApp(
+      tester,
+      lokasi: Routes.peta,
+      tambahan: [
+        jamSekarangProvider.overrideWithValue(() => DateTime(2026, 11, 26, 9, 45)),
+        matahariProvider.overrideWithValue((
+          terbit: DateTime(2026, 11, 26, 5, 37),
+          terbenam: DateTime(2026, 11, 26, 17, 59),
+        )),
+      ],
+    );
+    await tester.pumpAndSettle();
+    await tapSetelahScroll(tester, find.text('Mulai Rekam'));
+    await tester.pumpAndSettle();
+    expect(app.container.read(rekamanProvider).jejak, hasLength(1), reason: 'garis berawal dari posisi saat mulai');
+
+    // 20 langkah @1,5 m, akurasi GPS 10 m: tiap langkah lebih kecil dari derau, tapi terkumpul.
+    const langkahDerajat = 1.5 / 111320;
+    final awal = DateTime.now();
+    for (var i = 1; i <= 20; i++) {
+      app.lokasi.kirim(
+        PosisiGps(
+          titik: LatLon(posisiUji.lat + i * langkahDerajat, posisiUji.lon),
+          akurasi: 10,
+          waktu: awal.add(Duration(seconds: i * 2)),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    final r = app.container.read(rekamanProvider);
+    expect(r.jejak.length, greaterThanOrEqualTo(6), reason: 'titik ditambah tiap ±4 m, tidak terputus');
+    expect(r.jarakM, closeTo(28, 4));
+
+    // Di peta, garis selalu diteruskan sampai titik posisi terkini.
+    final kini = app.container.read(posisiProvider).value!.titik;
+    final garis = garisJejakLangsung(r.jejak, kini, merekam: true);
+    expect(garis.last, kini);
+    expect(garisJejakLangsung(r.jejak, kini, merekam: false), r.jejak);
+
+    // Diam di tempat dengan GPS bergetar ±1 m: tidak menambah coretan.
+    final sebelum = r.jejak.length;
+    for (var i = 0; i < 5; i++) {
+      app.lokasi.kirim(
+        PosisiGps(
+          titik: LatLon(kini.lat + (i.isEven ? 1 : -1) * langkahDerajat * 0.6, kini.lon),
+          akurasi: 10,
+          waktu: awal.add(Duration(seconds: 60 + i * 2)),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    expect(app.container.read(rekamanProvider).jejak.length, sebelum);
+
+    // GPS lemah (±98 m, mis. di dalam ruangan/hutan rapat): garis tetap bertambah,
+    // tapi jarak tidak dihitung agar statistik tidak menggelembung karena derau.
+    final jarakSebelum = app.container.read(rekamanProvider).jarakM;
+    for (var i = 1; i <= 3; i++) {
+      app.lokasi.kirim(
+        PosisiGps(
+          titik: LatLon(kini.lat + i * 8 / 111320, kini.lon),
+          akurasi: 98,
+          waktu: awal.add(Duration(seconds: 80 + i * 4)),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    final lemah = app.container.read(rekamanProvider);
+    expect(lemah.jejak.length, sebelum + 3);
+    expect(lemah.jarakM, jarakSebelum);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
   });
 
   testWidgets('Peringatan keluar jalur terpicu di jalur terverifikasi (GPX)', (tester) async {
@@ -254,14 +341,14 @@ void main() {
     expect(find.text('11°C'), findsWidgets);
   });
 
-  testWidgets('Unduh dari daftar: gunung pindah ke bagian "Siap Offline"', (tester) async {
+  testWidgets('Unduh dari daftar: tombol unduh berganti tanda tersimpan', (tester) async {
     final app = await pumpApp(tester);
     await tester.pumpAndSettle();
-    await tapSetelahScroll(tester, find.byTooltip('Unduh peta Gunung Rinjani (± 12 MB)'));
+    await tapSetelahScroll(tester, find.byTooltip('Unduh peta Gunung Lompobattang (± 8 MB)'));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
     await tester.pumpAndSettle();
-    expect(app.container.read(gunungProvider('rinjani'))!.siapOffline, isTrue);
-    expect(find.byTooltip('Unduh peta Gunung Rinjani (± 12 MB)'), findsNothing);
+    expect(app.container.read(gunungProvider('lompobattang'))!.siapOffline, isTrue);
+    expect(find.byTooltip('Unduh peta Gunung Lompobattang (± 8 MB)'), findsNothing);
   });
 
   test('Jumlah jalur di katalog sesuai data jalur yang benar-benar ada', () {

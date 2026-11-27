@@ -13,9 +13,13 @@ import 'app_bars.dart';
 
 /// Header layar tab (09, 12, 13, 14, 15, 18): logo oranye, judul, dan status GPS — seragam di semua tab.
 class TabAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const TabAppBar({super.key, required this.title, this.status});
+  const TabAppBar({super.key, required this.title, this.status, this.onTitleTap, this.titleTapLabel});
 
   final String title;
+
+  /// Bila diisi, logo + judul bisa diketuk (ditandai panah ▾), mis. untuk mengganti gunung/jalur di Peta.
+  final VoidCallback? onTitleTap;
+  final String? titleTapLabel;
 
   /// Widget status di kanan; default pil satelit.
   final Widget? status;
@@ -23,25 +27,41 @@ class TabAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Size get preferredSize => const Size.fromHeight(64);
 
+  Widget _judul() {
+    final isi = Row(
+      mainAxisSize: onTitleTap == null ? MainAxisSize.max : MainAxisSize.min,
+      children: [
+        const LogoRopReny(tinggi: 20),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            title,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.headlineSm.copyWith(fontSize: 20, color: AppColors.ink),
+          ),
+        ),
+        if (onTitleTap != null) const Icon(Symbols.expand_more, color: AppColors.inkVariant, size: 22),
+      ],
+    );
+    if (onTitleTap == null) return isi;
+    return Semantics(
+      button: true,
+      label: titleTapLabel,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        onTap: onTitleTap,
+        child: Padding(padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2), child: isi),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AppBar(
       toolbarHeight: 64,
       automaticallyImplyLeading: false,
       titleSpacing: AppSpacing.page,
-      title: Row(
-        children: [
-          const LogoRopReny(tinggi: 20),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              title,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.headlineSm.copyWith(fontSize: 20, color: AppColors.ink),
-            ),
-          ),
-        ],
-      ),
+      title: _judul(),
       actions: [
         status ??
             const Row(mainAxisSize: MainAxisSize.min, children: [SatelitPill(), SizedBox(width: 6), BateraiPill()]),

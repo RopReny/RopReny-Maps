@@ -48,14 +48,16 @@ class _PetaLayarPenuhScreenState extends ConsumerState<PetaLayarPenuhScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final gunungId = ref.watch(rencanaProvider)?.gunungId ?? gunungAktifDefault;
+    final gunungId = ref.watch(gunungDiPetaProvider) ?? gunungAktifDefault;
     final ikutiArah = ref.watch(ikutiArahProvider);
 
     return Scaffold(
       backgroundColor: AppColors.mapBackground,
       body: Stack(
         children: [
-          Positioned.fill(child: ref.watch(petaBuilderProvider)(gunungId, _kontroler)),
+          Positioned.fill(
+            child: KeyedSubtree(key: ValueKey(gunungId), child: ref.watch(petaBuilderProvider)(gunungId, _kontroler)),
+          ),
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(12),

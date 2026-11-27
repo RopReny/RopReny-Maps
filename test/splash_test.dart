@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ropreny_maps/core/widgets/splash_logo.dart';
 
@@ -25,6 +26,39 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
     expect(selesai, isTrue);
+  });
+
+  testWidgets('Layar pembuka membuka ke aplikasi lewat lingkaran yang melebar, lalu hilang', (tester) async {
+    tester.view
+      ..physicalSize = const Size(412, 915) * 2
+      ..devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: const SplashGerbang(
+            child: Scaffold(
+              backgroundColor: Color(0xFFF7F9FB),
+              body: Center(child: Text('Isi aplikasi')),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.runAsync(
+      () => precacheImage(const AssetImage('assets/images/logo_mark.png'), tester.element(find.byType(SplashLogo))),
+    );
+    await tester.pump();
+    // Maju per bingkai: logo selesai tergambar (±3,3 dtk), lalu ±0,55 dtk ke tengah proses membuka.
+    for (var i = 0; i < 38; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(SplashLogo), findsOneWidget);
+    expect(find.byType(ClipPath), findsWidgets);
+    await expectLater(find.byType(SplashGerbang), matchesGoldenFile('goldens/splash_e_membuka.png'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SplashLogo), findsNothing, reason: 'layar pembuka dilepas setelah terbuka');
+    expect(find.text('Isi aplikasi'), findsOneWidget);
   });
 
   testWidgets('Frame animasi pembuka', (tester) async {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +14,8 @@ import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/tab_app_bar.dart';
 import '../../../data/models/gunung.dart';
 import '../../../data/providers.dart';
+import '../../navigasi/sensor_providers.dart';
+import '../../peta/map/satelit_offline.dart';
 import '../pengaturan_state.dart';
 import '../../../core/geo/koordinat.dart';
 
@@ -27,6 +31,13 @@ class _PengaturanScreenState extends ConsumerState<PengaturanScreen> {
   late Pengaturan _p = ref.read(pengaturanProvider);
 
   void _kembali() => context.canPop() ? context.pop() : context.go(Routes.saya);
+
+  /// Setiap perubahan langsung disimpan & berlaku (mis. interval GPS langsung dipakai),
+  /// jadi tidak ada perubahan yang hilang bila kembali tanpa menekan Simpan.
+  void _ubah(Pengaturan baru) {
+    setState(() => _p = baru);
+    unawaited(ref.read(pengaturanProvider.notifier).simpan(baru));
+  }
 
   Future<void> _simpan() async {
     await ref.read(pengaturanProvider.notifier).simpan(_p);
@@ -69,9 +80,12 @@ class _PengaturanScreenState extends ConsumerState<PengaturanScreen> {
   @override
   Widget build(BuildContext context) {
     final paket = ref.watch(daftarGunungProvider).where((g) => g.siapOffline).toList();
-    final terpakai = ref.watch(penyimpananTerpakaiProvider);
-    final total = ref.watch(totalPenyimpananMbProvider);
-
+    final semuaGunung = ref.watch(daftarGunungProvider);
+    final satelit = [
+      for (final MapEntry(:key, :value) in ref.watch(paketSatelitProvider).entries)
+        if (value.siap) (semuaGunung.where((g) => g.id == key).firstOrNull, key, value),
+    ];
+    final terpakai = paket.fold(0, (s, g) => s + g.ukuranPaketMb) + satelit.fold(0, (s, x) => s + x.$3.mb);
     return Scaffold(
       appBar: BackTitleAppBar(title: 'Pengaturan', ios: true, onBack: _kembali),
       body: ListView(
@@ -90,7 +104,7 @@ class _PengaturanScreenState extends ConsumerState<PengaturanScreen> {
                 isi: '${_p.ambangKeluarJalurM} meter dari jalur',
                 isiOranye: true,
                 nilai: _p.peringatanKeluarJalur,
-                onChanged: (v) => setState(() => _p = _p.copyWith(peringatanKeluarJalur: v)),
+                onChanged: (v) => _ubah(_p.copyWith(peringatanKeluarJalur: v)),
               ),
               if (_p.peringatanKeluarJalur)
                 Slider(
@@ -99,13 +113,13 @@ class _PengaturanScreenState extends ConsumerState<PengaturanScreen> {
                   max: 100,
                   divisions: 8,
                   label: '${_p.ambangKeluarJalurM} m',
-                  onChanged: (v) => setState(() => _p = _p.copyWith(ambangKeluarJalurM: v.round())),
+                  onChanged: (v) => _ubah(_p.copyWith(ambangKeluarJalurM: v.round())),
                 ),
               _Saklar(
                 judul: 'Peringatan Percabangan Jalur',
                 isi: '${_p.jarakPercabanganM} meter sebelum junction',
                 nilai: _p.peringatanPercabangan,
-                onChanged: (v) => setState(() => _p = _p.copyWith(peringatanPercabangan: v)),
+                onChanged: (v) => _ubah(_p.copyWith(peringatanPercabangan: v)),
               ),
               const SizedBox(height: 12),
               Text('Interval Perekaman GPS', style: AppTypography.titleMd.copyWith(fontSize: 15, color: AppColors.ink)),
@@ -121,8 +135,17 @@ class _PengaturanScreenState extends ConsumerState<PengaturanScreen> {
                       child: Text(i.label, overflow: TextOverflow.ellipsis),
                     ),
                 ],
-                onChanged: (v) => setState(() => _p = _p.copyWith(interval: v)),
+                onChanged: (v) => _ubah(_p.copyWith(interval: v)),
               ),
+              const SizedBox(height: 6),
+              Text(switch (_p.interval) {
+                IntervalGps.presisi =>
+                  'Posisi diperbarui paling sering: garis rekaman paling rapat & pendaki di peta paling '
+                      'responsif. Baterai paling boros.',
+                IntervalGps.hemat => 'Seimbang untuk pendakian sehari-hari.',
+                IntervalGps.ultra =>
+                  'Untuk baterai menipis: posisi & garis rekaman jarang diperbarui, belokan pendek bisa terlewat.',
+              }, style: AppTypography.bodySm),
               const SizedBox(height: AppSpacing.md),
               Text('Format Koordinat', style: AppTypography.titleMd.copyWith(fontSize: 15, color: AppColors.ink)),
               const SizedBox(height: 8),
@@ -139,37 +162,11 @@ class _PengaturanScreenState extends ConsumerState<PengaturanScreen> {
                   ),
                   segments: [for (final f in FormatKoordinat.values) ButtonSegment(value: f, label: Text(f.label))],
                   selected: {_p.format},
-                  onSelectionChanged: (s) => setState(() => _p = _p.copyWith(format: s.first)),
+                  onSelectionChanged: (s) => _ubah(_p.copyWith(format: s.first)),
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(AppRadius.md)),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: const BoxDecoration(color: AppColors.greenSoft, shape: BoxShape.circle),
-                      child: const Icon(Symbols.tune, color: AppColors.green),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Sensor Magnetik & Altimeter',
-                            style: AppTypography.labelMd.copyWith(fontSize: 13, color: AppColors.ink, letterSpacing: 0),
-                          ),
-                          Text('Terkalibrasi otomatis via sensor barometer internal', style: AppTypography.bodySm),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              const _StatusSensor(),
             ],
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -178,20 +175,16 @@ class _PengaturanScreenState extends ConsumerState<PengaturanScreen> {
             children: [
               Row(
                 children: [
-                  Expanded(child: Text('Alokasi Memori Peta', style: AppTypography.bodyMd)),
+                  Expanded(child: Text('Paket peta di perangkat', style: AppTypography.bodyMd)),
+                  // Ukuran sebenarnya hasil unduhan (perkiraan katalog bila belum tercatat).
                   Text(
-                    '$terpakai MB / ${total ~/ 1024},00 GB',
+                    '${paket.length + satelit.length} paket · $terpakai MB',
                     style: AppTypography.labelMd.copyWith(fontSize: 13, color: AppColors.ink, letterSpacing: 0),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: AppRadius.pill,
-                child: LinearProgressIndicator(value: terpakai / total, minHeight: 8, color: AppColors.navy),
-              ),
               const SizedBox(height: 12),
-              if (paket.isEmpty)
+              if (paket.isEmpty && satelit.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Text('Belum ada paket peta di perangkat.', style: AppTypography.bodyMd),
@@ -225,6 +218,37 @@ class _PengaturanScreenState extends ConsumerState<PengaturanScreen> {
                         tooltip: 'Hapus paket ${g.nama}',
                         constraints: const BoxConstraints.tightFor(width: AppSpacing.touch, height: AppSpacing.touch),
                         onPressed: () => _hapusPaket(g),
+                        icon: const Icon(Symbols.delete, color: AppColors.red),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+              for (final (gunung, id, sat) in satelit) ...[
+                Container(
+                  padding: const EdgeInsets.only(left: 14),
+                  decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(AppRadius.md)),
+                  child: Row(
+                    children: [
+                      const Icon(Symbols.satellite_alt, color: AppColors.orange, size: 22),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Satelit & 3D ${(gunung?.nama ?? id).replaceFirst('Gunung', 'Gn.')}',
+                              style: AppTypography.titleMd.copyWith(fontSize: 15, color: AppColors.ink),
+                            ),
+                            Text('${sat.mb} MB • citra satelit + ketinggian', style: AppTypography.bodySm),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Hapus paket satelit ${gunung?.nama ?? id}',
+                        constraints: const BoxConstraints.tightFor(width: AppSpacing.touch, height: AppSpacing.touch),
+                        onPressed: () => ref.read(paketSatelitProvider.notifier).hapus(id),
                         icon: const Icon(Symbols.delete, color: AppColors.red),
                       ),
                     ],
@@ -279,6 +303,60 @@ class _PengaturanScreenState extends ConsumerState<PengaturanScreen> {
       ),
       bottomNavigationBar: BottomActionBar(
         child: PrimaryButton(label: 'Simpan Pengaturan', leadingIcon: Symbols.check_circle, onPressed: _simpan),
+      ),
+    );
+  }
+}
+
+/// Status sensor yang sebenarnya di HP ini (bukan teks tetap): kompas & sumber ketinggian.
+class _StatusSensor extends ConsumerWidget {
+  const _StatusSensor();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final kompas = ref.watch(arahProvider);
+    final tekanan = ref.watch(tekananProvider);
+    final tinggi = ref.watch(ketinggianProvider);
+    final adaKompas = kompas.value != null;
+    final adaBarometer = tekanan.value != null;
+    final teksKompas = kompas.isLoading && !kompas.hasValue
+        ? 'Kompas: memeriksa…'
+        : adaKompas
+        ? 'Kompas: aktif'
+        : 'Kompas: tidak tersedia (arah dari gerak GPS)';
+    final teksTinggi = switch (tinggi.sumber) {
+      'Barometer + GPS' => 'Ketinggian: barometer, dikalibrasi GPS',
+      'Barometer (ISA)' => 'Ketinggian: barometer, menunggu GPS akurat untuk kalibrasi',
+      'GPS' => 'Ketinggian: dari GPS${adaBarometer ? '' : ' (HP tanpa barometer)'}',
+      _ => adaBarometer ? 'Ketinggian: barometer aktif' : 'Ketinggian: menunggu sinyal GPS',
+    };
+    final baik = adaKompas && adaBarometer;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(AppRadius.md)),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(color: baik ? AppColors.greenSoft : AppColors.card, shape: BoxShape.circle),
+            child: Icon(Symbols.tune, color: baik ? AppColors.green : AppColors.inkVariant),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Sensor Magnetik & Altimeter',
+                  style: AppTypography.labelMd.copyWith(fontSize: 13, color: AppColors.ink, letterSpacing: 0),
+                ),
+                Text(teksKompas, style: AppTypography.bodySm),
+                Text(teksTinggi, style: AppTypography.bodySm),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

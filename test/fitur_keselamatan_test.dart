@@ -16,6 +16,7 @@ import 'package:ropreny_maps/features/navigasi/rekaman_notifier.dart';
 import 'package:ropreny_maps/features/kompas/screens/kompas_screen.dart';
 import 'package:ropreny_maps/features/kompas/widgets/compass_dial.dart';
 import 'package:ropreny_maps/features/navigasi/tujuan_provider.dart';
+import 'package:ropreny_maps/features/navigasi/sensor_providers.dart';
 import 'package:ropreny_maps/features/persiapan/perlengkapan.dart';
 
 import 'helpers/fakes.dart';
@@ -81,6 +82,13 @@ void main() {
       expect(u.host, 'www.google.com');
       expect(u.queryParameters['destination'], '-5.261000,119.920500');
       expect(u.queryParameters['travelmode'], 'driving');
+      expect(u.queryParameters.containsKey('origin'), isFalse);
+    });
+
+    test('Rute jalan raya memakai koordinat GPS ponsel sebagai titik asal', () {
+      final u = uriRuteJalan(const LatLon(-5.261, 119.9205), asal: const LatLon(-5.1477, 119.4327));
+      expect(u.queryParameters['origin'], '-5.147700,119.432700');
+      expect(u.queryParameters['destination'], '-5.261000,119.920500');
     });
   });
 
@@ -146,6 +154,33 @@ void main() {
       expect(nav.jarakM, greaterThan(Geo.jarak(posisiUji, nav.akhir)));
       expect(nav.garisPandu.length, greaterThan(3));
       expect(find.text('MENYUSURI JALUR'), findsOneWidget);
+    });
+  });
+
+  group('GPS latar belakang', () {
+    testWidgets('GPS berhenti saat aplikasi diminimalkan, kecuali sedang merekam', (tester) async {
+      final app = await pumpApp(tester, lokasi: Routes.peta);
+      await tester.pumpAndSettle();
+      final lokasi = app.lokasi;
+      final c = app.container;
+      expect(lokasi.gpsAktif, isTrue);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pumpAndSettle();
+      expect(lokasi.gpsAktif, isFalse, reason: 'tidak merekam → GPS mati di latar');
+
+      c.read(modeLatarProvider.notifier).atur(true);
+      await tester.pumpAndSettle();
+      expect(lokasi.gpsAktif, isTrue, reason: 'merekam → GPS tetap jalan di latar');
+
+      c.read(modeLatarProvider.notifier).atur(false);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(lokasi.gpsAktif, isTrue, reason: 'dibuka lagi → GPS aktif kembali');
     });
   });
 
@@ -248,18 +283,67 @@ void main() {
       expect(find.text('Jalur Lengkap'), findsOneWidget);
     });
 
+    Finder diSheet(String teks) => find.descendant(of: find.byType(BottomSheet), matching: find.text(teks));
+
+    Future<void> ketukDiFilter(WidgetTester tester, String teks) async {
+      final target = find.descendant(of: find.byType(BottomSheet), matching: find.text(teks));
+      await tester.scrollUntilVisible(target, 200, scrollable: find.byType(Scrollable).last);
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Tanpa chip pulau: awalnya hanya gunung di pulau rencana (Sulawesi)', (tester) async {
+      await pumpApp(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Semua'), findsNothing);
+      expect(find.text('Gunung lain di Sulawesi'), findsOneWidget);
+      expect(find.text('Gunung Bawakaraeng'), findsOneWidget);
+      expect(find.text('Gunung Merbabu'), findsNothing);
+      expect(find.text('Gunung Rinjani'), findsNothing);
+    });
+
+    testWidgets('Filter: pilih pulau Jawa → gunungnya muncul di bawah & daftar berganti', (tester) async {
+      await pumpApp(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Filter'));
+      await tester.pumpAndSettle();
+      // Pulau terpilih (Sulawesi) sudah menampilkan gunung-gunungnya.
+      expect(diSheet('Gunung Lompobattang'), findsOneWidget);
+      await ketukDiFilter(tester, 'Jawa');
+      expect(diSheet('Gunung Lompobattang'), findsNothing);
+      expect(diSheet('Gunung Merbabu'), findsOneWidget);
+      await tester.tap(find.text('Terapkan Filter'));
+      await tester.pumpAndSettle();
+      expect(find.text('Gunung di Jawa'), findsOneWidget);
+      expect(find.text('25 gunung'), findsOneWidget);
+      expect(find.text('Gunung Bawakaraeng'), findsNothing);
+      expect(find.text('Gunung Andong'), findsOneWidget);
+    });
+
+    testWidgets('Filter: ketuk nama gunung di bawah pulau langsung membuka detailnya', (tester) async {
+      final app = await pumpApp(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Filter'));
+      await tester.pumpAndSettle();
+      await ketukDiFilter(tester, 'Gunung Klabat');
+      expect(find.text('Jalur gunung ini belum dipetakan'), findsOneWidget); // detail Gunung Klabat terbuka
+      expect(app.container.read(gunungProvider('klabat'))!.nama, 'Gunung Klabat');
+    });
+
     testWidgets('Filter: hanya yang punya data jalur & urut tertinggi', (tester) async {
       await pumpApp(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Filter'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Ada data jalur'));
-      await tester.tap(find.text('Tertinggi'));
-      await tester.pump();
+      await ketukDiFilter(tester, 'Tertinggi');
+      await ketukDiFilter(tester, 'Ada data jalur');
       await tester.tap(find.text('Terapkan Filter'));
       await tester.pumpAndSettle();
-      expect(find.text('1 gunung cocok · urut tertinggi'), findsOneWidget);
-      expect(find.text('Gunung Rinjani'), findsNothing);
+      // Bawakaraeng & Lembah Ramma punya data jalur.
+      expect(find.text('2 gunung cocok · urut tertinggi'), findsOneWidget);
+      expect(find.text('Gunung Lompobattang'), findsNothing);
       expect(find.text('2'), findsWidgets); // lencana jumlah filter aktif
     });
 

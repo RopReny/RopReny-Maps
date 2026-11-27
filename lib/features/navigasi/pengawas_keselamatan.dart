@@ -26,7 +26,7 @@ class _PengawasKeselamatanState extends ConsumerState<PengawasKeselamatan> {
   final _sudah = <String>{};
 
   String get _hariIni {
-    final n = DateTime.now();
+    final n = ref.read(jamSekarangProvider)();
     return '${n.year}-${n.month}-${n.day}';
   }
 
@@ -69,7 +69,7 @@ class _PengawasKeselamatanState extends ConsumerState<PengawasKeselamatan> {
     ref.read(pengaturanProvider.notifier).simpan(p.copyWith(interval: IntervalGps.ultra));
     ScaffoldMessenger.maybeOf(
       context,
-    )?.showSnackBar(const SnackBar(content: Text('Interval GPS diganti ke Super hemat (30 detik / 15 m).')));
+    )?.showSnackBar(SnackBar(content: Text('Interval GPS diganti ke ${IntervalGps.ultra.label}.')));
   }
 
   void _periksaBaterai(InfoBaterai? b) {
@@ -110,7 +110,7 @@ class _PengawasKeselamatanState extends ConsumerState<PengawasKeselamatan> {
   void _periksaWaktu() {
     final rekaman = ref.read(rekamanProvider);
     if (!rekaman.aktif) return;
-    final sekarang = DateTime.now();
+    final sekarang = ref.read(jamSekarangProvider)();
 
     final pb = ref.read(putarBalikProvider);
     if (pb != null && !rekaman.sudahPuncak) {

@@ -14,7 +14,7 @@ import '../peta_state.dart';
 class GayaPenanda {
   const GayaPenanda(this.id, this.ikon, this.warna, this.label, {this.pin = false});
 
-  /// Nama gambar di style MapLibre.
+  /// Nama gambar di gaya peta.
   final String id;
   final IconData ikon;
   final Color warna;
@@ -23,9 +23,28 @@ class GayaPenanda {
 }
 
 /// Penanda titik resmi jalur. Pos biasa memakai warna jalurnya (A/B/C).
+/// Kode jalur yang punya ikon pos sendiri; kode setelah F memakai warna D/E/F bergiliran (sama dengan [AppColors.trail]).
+String kodeIkonJalur(String kode) =>
+    'ABCDEF'.contains(kode) && kode.length == 1 ? kode : String.fromCharCode(68 + kode.codeUnitAt(0) % 3);
+
 GayaPenanda gayaPos(JenisPos jenis, String kodeJalur) => switch (jenis) {
   JenisPos.basecamp => const GayaPenanda('ik-basecamp', Symbols.cabin, AppColors.green, 'Basecamp'),
-  JenisPos.pos => GayaPenanda('ik-pos-$kodeJalur', Symbols.camping, AppColors.trail(kodeJalur), 'Pos / area camp'),
+  JenisPos.pos => GayaPenanda(
+    'ik-pos-${kodeIkonJalur(kodeJalur)}',
+    Symbols.flag_circle,
+    AppColors.trail(kodeIkonJalur(kodeJalur)),
+    'Pos',
+  ),
+  JenisPos.camp => const GayaPenanda('ik-camp', Symbols.camping, AppColors.earth, 'Area camp'),
+  JenisPos.shelter => const GayaPenanda('ik-shelter', Symbols.cottage, Color(0xFF5D6D7E), 'Shelter / pondok'),
+  JenisPos.sinyal => const GayaPenanda('ik-sinyal', Symbols.signal_cellular_alt, Color(0xFF00897B), 'Ada sinyal HP'),
+  JenisPos.bahaya => const GayaPenanda('ik-bahaya', Symbols.warning, AppColors.red, 'Rawan / bahaya'),
+  JenisPos.pemandangan => const GayaPenanda(
+    'ik-pemandangan',
+    Symbols.photo_camera,
+    AppColors.trailB,
+    'Spot pemandangan',
+  ),
   JenisPos.sumberAir => const GayaPenanda('ik-air', Symbols.water_drop, AppColors.water, 'Mata air'),
   JenisPos.persimpangan => const GayaPenanda('ik-simpang', Symbols.alt_route, AppColors.orange, 'Persimpangan'),
   JenisPos.titikTemu => const GayaPenanda('ik-temu', Symbols.hub, AppColors.orangeInk, 'Titik temu jalur'),
@@ -34,8 +53,20 @@ GayaPenanda gayaPos(JenisPos jenis, String kodeJalur) => switch (jenis) {
 
 /// Penanda titik pribadi (layar 11), dari nama [KategoriTitik].
 GayaPenanda gayaWaypoint(String kategori) {
-  final k = KategoriTitik.values.where((e) => e.name == kategori).firstOrNull ?? KategoriTitik.istirahat;
+  final k = KategoriTitik.dariNama(kategori);
   return switch (k) {
+    KategoriTitik.pos => GayaPenanda('wp-${k.name}', Symbols.flag_circle, AppColors.navy, k.label, pin: true),
+    KategoriTitik.basecamp => GayaPenanda('wp-${k.name}', Symbols.cabin, AppColors.green, k.label, pin: true),
+    KategoriTitik.shelter => GayaPenanda('wp-${k.name}', Symbols.cottage, const Color(0xFF5D6D7E), k.label, pin: true),
+    KategoriTitik.persimpangan => GayaPenanda('wp-${k.name}', Symbols.alt_route, AppColors.orange, k.label, pin: true),
+    KategoriTitik.sinyal => GayaPenanda(
+      'wp-${k.name}',
+      Symbols.signal_cellular_alt,
+      const Color(0xFF00897B),
+      k.label,
+      pin: true,
+    ),
+    KategoriTitik.puncak => GayaPenanda('wp-${k.name}', Symbols.flag, AppColors.summit, k.label, pin: true),
     KategoriTitik.sumberAir => GayaPenanda('wp-${k.name}', Symbols.water_drop, AppColors.water, k.label, pin: true),
     KategoriTitik.tenda => GayaPenanda('wp-${k.name}', Symbols.camping, AppColors.earth, k.label, pin: true),
     KategoriTitik.bahaya => GayaPenanda('wp-${k.name}', Symbols.warning, AppColors.red, k.label, pin: true),
@@ -47,7 +78,7 @@ GayaPenanda gayaWaypoint(String kategori) {
 /// Semua gaya yang perlu didaftarkan ke style peta.
 List<GayaPenanda> semuaGayaPenanda() => {
   for (final j in JenisPos.values)
-    for (final kode in const ['A', 'B', 'C']) gayaPos(j, kode),
+    for (final kode in const ['A', 'B', 'C', 'D', 'E', 'F']) gayaPos(j, kode),
   for (final k in KategoriTitik.values) gayaWaypoint(k.name),
 }.toList();
 
@@ -92,7 +123,7 @@ void lukisPenanda(Canvas c, Offset pusat, GayaPenanda g, {double d = 30}) {
   tp.paint(c, pusat - Offset(tp.width / 2, tp.height / 2));
 }
 
-/// Merender penanda ke PNG untuk `addImage` MapLibre.
+/// Merender penanda ke PNG untuk gaya peta (`addImage`).
 Future<Uint8List> pngPenanda(GayaPenanda g, {double d = 30, double rasio = 3}) async {
   final ukuran = ukuranPenanda(g, d) + const Offset(4, 4); // ruang bayangan
   final rec = ui.PictureRecorder();

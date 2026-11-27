@@ -10,7 +10,37 @@ class Basecamp {
   final int ketinggian;
 }
 
-enum JenisPos { basecamp, pos, sumberAir, persimpangan, titikTemu, puncak }
+enum JenisPos {
+  basecamp('Basecamp'),
+  pos('Pos'),
+  sumberAir('Mata air'),
+  persimpangan('Persimpangan'),
+  titikTemu('Titik temu jalur'),
+  puncak('Puncak'),
+  camp('Area camp'),
+  shelter('Shelter / pondok'),
+  sinyal('Ada sinyal HP'),
+  bahaya('Rawan / bahaya'),
+  pemandangan('Spot pemandangan');
+
+  const JenisPos(this.label);
+
+  final String label;
+
+  /// Jenis yang bisa dipilih pengguna saat menandai titik penting jalurnya sendiri.
+  static const pilihanPengguna = [
+    basecamp,
+    pos,
+    sumberAir,
+    camp,
+    shelter,
+    persimpangan,
+    sinyal,
+    bahaya,
+    pemandangan,
+    puncak,
+  ];
+}
 
 enum NadaTag { netral, info, hati, sukses }
 

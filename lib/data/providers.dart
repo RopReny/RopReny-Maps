@@ -4,11 +4,15 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../features/peta/map/mapbox_offline.dart';
+import '../features/peta/map/mesin_peta.dart';
 import '../features/peta/map/peta_offline_service.dart';
+import '../features/peta/map/satelit_offline.dart';
 import 'katalog/katalog.dart';
 import 'models/gunung.dart';
 import 'models/jalur.dart';
 import 'db/database.dart';
+import 'jalur_pengguna.dart';
 import 'repositories/gunung_repository.dart';
 
 /// Diisi di main() lewat override, setelah SharedPreferences dimuat.
@@ -18,9 +22,12 @@ final sharedPreferencesProvider = Provider<SharedPreferences>(
 
 final gunungRepositoryProvider = Provider<GunungRepository>((ref) => const KatalogGunungRepository());
 
-final petaOfflineServiceProvider = Provider<PetaOfflineService>((ref) => const MapLibreOfflineService());
+/// Paket peta Standar offline (Mapbox Outdoors); tidak tersedia bila di-build tanpa token Mapbox.
+final petaOfflineServiceProvider = Provider<PetaOfflineService>(
+  (ref) => mapboxTersedia ? const MapboxStandarOffline() : const PetaOfflineTidakTersedia(),
+);
 
-/// Daftar gunung beserta status paket peta offline-nya (dibaca dari MapLibre offline manager).
+/// Daftar gunung beserta status paket peta offline-nya (dibaca dari penyimpanan offline Mapbox).
 final daftarGunungProvider = NotifierProvider<DaftarGunungNotifier, List<Gunung>>(DaftarGunungNotifier.new);
 
 final gunungProvider = Provider.family<Gunung?, String>((ref, id) {
@@ -30,23 +37,40 @@ final gunungProvider = Provider.family<Gunung?, String>((ref, id) {
   return null;
 });
 
-final jalurGunungProvider = Provider.family<List<Jalur>, String>(
-  (ref, gunungId) => ref.watch(gunungRepositoryProvider).jalurGunung(gunungId),
+/// Jalur buatan pengguna (GPX/KML/rekaman) yang tersimpan di database.
+final jalurPenggunaDbProvider = StreamProvider<List<JalurPenggunaData>>(
+  (ref) => ref.watch(databaseProvider).semuaJalurPengguna(),
 );
 
-final jalurProvider = Provider.family<Jalur?, String>(
-  (ref, jalurId) => ref.watch(gunungRepositoryProvider).jalur(jalurId),
-);
+/// Jalur katalog + jalur buatan pengguna. Kode huruf jalur buatan melanjutkan katalog (D, E, ...).
+final jalurGunungProvider = Provider.family<List<Jalur>, String>((ref, gunungId) {
+  final katalog = ref.watch(gunungRepositoryProvider).jalurGunung(gunungId);
+  final pengguna = (ref.watch(jalurPenggunaDbProvider).value ?? const []).where((d) => d.gunungId == gunungId);
+  if (pengguna.isEmpty) return katalog;
+  var i = katalog.length;
+  return [...katalog, for (final d in pengguna) jalurDariPengguna(d, kode: String.fromCharCode(65 + i++))];
+});
+
+final jalurProvider = Provider.family<Jalur?, String>((ref, jalurId) {
+  if (!jalurBuatanPengguna(jalurId)) return ref.watch(gunungRepositoryProvider).jalur(jalurId);
+  final id = idDbJalurPengguna(jalurId);
+  final d = (ref.watch(jalurPenggunaDbProvider).value ?? const []).where((d) => d.id == id).firstOrNull;
+  if (d == null) return null;
+  return ref.watch(jalurGunungProvider(d.gunungId)).where((j) => j.id == jalurId).firstOrNull;
+});
 
 /// Total ruang terpakai oleh paket yang sudah diunduh (MB).
 final penyimpananTerpakaiProvider = Provider<int>((ref) {
-  return ref.watch(daftarGunungProvider).where((g) => g.siapOffline).fold(0, (sum, g) => sum + g.ukuranPaketMb) +
-      1; // cache cuaca, database & metadata
+  final standar = ref.watch(daftarGunungProvider).where((g) => g.siapOffline).fold(0, (s, g) => s + g.ukuranPaketMb);
+  final satelit = ref.watch(paketSatelitProvider).values.where((p) => p.siap).fold(0, (s, p) => s + p.mb);
+  return standar + satelit;
 });
 
 /// Unduh / hapus paket peta offline per gunung.
 class DaftarGunungNotifier extends Notifier<List<Gunung>> {
   final _langganan = <String, StreamSubscription<ProgresUnduh>>{};
+
+  /// gunungId → ukuran paket tersimpan (byte).
   Map<String, int> _region = {};
 
   PetaOfflineService get _offline => ref.read(petaOfflineServiceProvider);
@@ -61,7 +85,20 @@ class DaftarGunungNotifier extends Notifier<List<Gunung>> {
       }
     });
     Future.microtask(_muatStatus);
-    return [...ref.read(gunungRepositoryProvider).semuaGunung(), ..._bacaKustom()];
+    // Jumlah jalur ikut bertambah saat pengguna membuat/menghapus jalur sendiri.
+    ref.listen(jalurPenggunaDbProvider, (_, n) => state = _denganJalurPengguna(state, n.value ?? const []));
+    return _denganJalurPengguna([
+      ...ref.read(gunungRepositoryProvider).semuaGunung(),
+      ..._bacaKustom(),
+    ], ref.read(jalurPenggunaDbProvider).value ?? const []);
+  }
+
+  List<Gunung> _denganJalurPengguna(List<Gunung> daftar, List<JalurPenggunaData> pengguna) {
+    final repo = ref.read(gunungRepositoryProvider);
+    return [
+      for (final g in daftar)
+        g.copyWith(jumlahJalur: repo.jalurGunung(g.id).length + pengguna.where((d) => d.gunungId == g.id).length),
+    ];
   }
 
   static const _kunciKustom = 'gunung.kustom';
@@ -104,6 +141,9 @@ class DaftarGunungNotifier extends Notifier<List<Gunung>> {
     _simpanKustom();
   }
 
+  /// Baca ulang status paket peta offline (tarik-untuk-memuat-ulang).
+  Future<void> muatUlangStatus() => _muatStatus();
+
   Future<void> _muatStatus() async {
     try {
       _region = await _offline.daftar();
@@ -117,7 +157,7 @@ class DaftarGunungNotifier extends Notifier<List<Gunung>> {
             ? g.copyWith(
                 status: StatusPaket.diunduh,
                 progres: 1,
-                ukuranPaketMb: _mb(prefs.getInt(_kunciUkuran(g.id))) ?? g.ukuranPaketMb,
+                ukuranPaketMb: _mb(_region[g.id]) ?? _mb(prefs.getInt(_kunciUkuran(g.id))) ?? g.ukuranPaketMb,
               )
             : g,
     ];
@@ -155,8 +195,11 @@ class DaftarGunungNotifier extends Notifier<List<Gunung>> {
   /// Menghapus paket peta dari perangkat.
   Future<void> hapus(String id) async {
     await _langganan.remove(id)?.cancel();
-    final region = _region[id];
-    if (region != null) await _offline.hapus(region);
+    if (_region.containsKey(id)) {
+      try {
+        await _offline.hapus(id);
+      } catch (_) {}
+    }
     await ref.read(sharedPreferencesProvider).remove(_kunciUkuran(id));
     _ubah(id, (g) => g.copyWith(status: StatusPaket.tersedia, progres: 0));
     _region.remove(id);

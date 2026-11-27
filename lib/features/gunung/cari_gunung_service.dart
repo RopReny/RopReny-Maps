@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -127,6 +128,28 @@ class CariGunungService {
       if (res.statusCode != 200) return null;
       final e = (jsonDecode(res.body) as Map)['elevation'];
       return e is List && e.isNotEmpty ? (e.first as num).round() : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Ketinggian banyak titik (Open-Meteo, maks. 100 titik per permintaan). Null bila gagal/offline.
+  Future<List<double>?> ketinggianBanyak(List<LatLon> titik) async {
+    final hasil = <double>[];
+    try {
+      for (var i = 0; i < titik.length; i += 100) {
+        final bagian = titik.sublist(i, math.min(i + 100, titik.length));
+        final uri = Uri.https('api.open-meteo.com', '/v1/elevation', {
+          'latitude': bagian.map((p) => p.lat.toStringAsFixed(5)).join(','),
+          'longitude': bagian.map((p) => p.lon.toStringAsFixed(5)).join(','),
+        });
+        final res = await _client.get(uri).timeout(const Duration(seconds: 15));
+        if (res.statusCode != 200) return null;
+        final e = (jsonDecode(res.body) as Map)['elevation'];
+        if (e is! List || e.length != bagian.length) return null;
+        hasil.addAll(e.map((v) => (v as num).toDouble()));
+      }
+      return hasil;
     } catch (_) {
       return null;
     }

@@ -9,6 +9,7 @@ import '../../../core/utils/format.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/chips.dart';
 import '../../../core/widgets/tab_app_bar.dart';
+import '../../../core/widgets/tarik_segarkan.dart';
 import '../../../data/providers.dart';
 import '../../jalur/rencana_state.dart';
 import '../../navigasi/navigasi_provider.dart';
@@ -23,7 +24,7 @@ class CuacaScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final gunungId = ref.watch(rencanaProvider)?.gunungId ?? gunungAktifDefault;
+    final gunungId = ref.watch(gunungDiPetaProvider) ?? gunungAktifDefault;
     final gunung = ref.watch(gunungProvider(gunungId));
     final async = ref.watch(cuacaProvider(gunungId));
     final data = async.value;
@@ -45,7 +46,7 @@ class CuacaScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: const TabAppBar(title: 'Prakiraan Cuaca'),
-      body: RefreshIndicator(
+      body: TarikSegarkan(
         onRefresh: perbarui,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),

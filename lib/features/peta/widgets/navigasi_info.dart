@@ -9,7 +9,9 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/chips.dart';
+import '../../../data/models/gunung.dart';
 import '../../../data/providers.dart';
+import '../../gunung/widgets/gunung_cards.dart';
 import '../../cuaca/cuaca_service.dart';
 import '../../jalur/rencana_state.dart';
 import '../../navigasi/navigasi_provider.dart';
@@ -99,6 +101,129 @@ class BannerJalurPerkiraan extends ConsumerWidget {
   }
 }
 
+/// Gunung di peta belum punya paket peta offline: tanpa sinyal petanya akan kosong.
+/// Wajib unduh peta Standar (peta lama sudah dihapus); tombolnya langsung mengunduh di sini.
+class BannerPetaOffline extends ConsumerWidget {
+  const BannerPetaOffline({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(petaOfflineServiceProvider).didukung) return const SizedBox.shrink();
+    final id = ref.watch(gunungDiPetaProvider) ?? gunungAktifDefault;
+    final g = ref.watch(gunungProvider(id));
+    if (g == null || g.siapOffline) return const SizedBox.shrink();
+    final mengunduh = g.status == StatusPaket.mengunduh;
+    return Material(
+      elevation: 3,
+      color: AppColors.white,
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+        decoration: BoxDecoration(
+          color: AppColors.redSoft.withValues(alpha: 0.55),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: AppColors.red.withValues(alpha: 0.35)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Symbols.cloud_off, color: AppColors.red, size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                mengunduh
+                    ? 'Mengunduh peta offline ${g.nama}… ${(g.progres * 100).round()}%'
+                    : 'Peta offline ${g.nama} belum diunduh. Tanpa sinyal, peta akan kosong.',
+                style: AppTypography.bodySm.c(AppColors.ink),
+              ),
+            ),
+            const SizedBox(width: 6),
+            if (mengunduh)
+              SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2.5, value: g.progres > 0 ? g.progres : null),
+              )
+            else
+              FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 40), padding: const EdgeInsets.symmetric(horizontal: 14)),
+                onPressed: () => unduhPaket(context, ref, id),
+                child: Text('Unduh ${g.ukuranPaketMb} MB'),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Gunung dipilih tanpa jalur aktif: jelaskan, beri jalan pintas memilih jalur / kembali ke rencana.
+class BannerGunungTanpaJalur extends ConsumerWidget {
+  const BannerGunungTanpaJalur({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final id = ref.watch(gunungPetaProvider);
+    if (id == null) return const SizedBox.shrink();
+    final gunung = ref.watch(gunungProvider(id));
+    final merekam = ref.watch(rekamanProvider).aktif;
+    final rencana = ref.watch(rencanaProvider);
+    final jalurRencana = rencana == null ? null : ref.watch(jalurProvider(rencana.naikId));
+    final adaJalur = gunung?.adaDataJalur ?? false;
+    final nama = gunung?.nama ?? 'gunung ini';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.page, 10, AppSpacing.page, 0),
+      child: Material(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(adaJalur ? Symbols.alt_route : Symbols.edit_road, color: AppColors.navy, size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      merekam
+                          ? 'Merekam jalur baru di $nama. Tandai pos & mata air saat lewat, lalu jadikan jalur '
+                                'dari Detail Gunung.'
+                          : adaJalur
+                          ? '$nama dipilih, tetapi jalurnya belum. Pilih jalur agar navigasi pos & peringatan '
+                                'keluar jalur aktif.'
+                          : '$nama belum punya jalur. Pakai jalur otomatis dari OpenStreetMap, tambah jalur '
+                                'sendiri, atau tekan Mulai Rekam untuk merekamnya.',
+                      style: AppTypography.bodySm.c(AppColors.ink),
+                    ),
+                  ),
+                ],
+              ),
+              if (!merekam)
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 4,
+                  children: [
+                    if (jalurRencana != null)
+                      TextButton(
+                        onPressed: () => ref.read(gunungPetaProvider.notifier).hapus(),
+                        child: Text('Kembali ke ${jalurRencana.namaLengkap}'),
+                      ),
+                    TextButton(
+                      onPressed: () => context.push(Routes.detailGunung(id)),
+                      child: Text(adaJalur ? 'Pilih Jalur' : 'Lihat Pilihan Jalur'),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class SimulasiChip extends StatelessWidget {
   const SimulasiChip({super.key, required this.onTap});
 
@@ -144,9 +269,9 @@ class InfoNavigasiBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final rencana = ref.watch(rencanaProvider);
-    final gunungId = rencana?.gunungId ?? gunungAktifDefault;
-    final gunung = rencana == null ? null : ref.watch(gunungProvider(gunungId));
+    final diPeta = ref.watch(gunungDiPetaProvider);
+    final gunungId = diPeta ?? gunungAktifDefault;
+    final gunung = diPeta == null ? null : ref.watch(gunungProvider(gunungId));
     final jalur = ref.watch(jalurAktifProvider);
     final posisi = ref.watch(posisiProvider).value;
     final cuaca = ref.watch(cuacaProvider(gunungId)).value;

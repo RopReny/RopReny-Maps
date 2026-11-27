@@ -9,6 +9,9 @@ import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/chips.dart';
 import '../../../data/providers.dart';
 import '../../../data/models/jalur.dart';
+import '../../jalur/rencana_state.dart';
+import '../map/mesin_peta.dart';
+import '../map/satelit_offline.dart';
 import '../map/penanda_peta.dart';
 import '../peta_state.dart';
 
@@ -34,10 +37,28 @@ class JenisPetaSheet extends ConsumerStatefulWidget {
 class _JenisPetaSheetState extends ConsumerState<JenisPetaSheet> {
   late LapisanPeta _l = ref.read(lapisanPetaProvider);
 
+  void _pilihSatelit(JenisPeta j) {
+    if (mapboxTersedia) {
+      setState(() => _l = _l.copyWith(jenis: j));
+    } else {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Peta satelit & 3D belum aktif di versi ini.')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final gunungId = ref.watch(gunungDiPetaProvider);
+    final paket = gunungId == null ? null : ref.watch(paketSatelitProvider)[gunungId];
+    final satelitSiap = paket?.siap ?? false;
+    final satelitMb = paket?.mb ?? perkiraanSatelitMb;
+    final tagSatelit = !mapboxTersedia
+        ? const StatusChip(label: 'Tidak Tersedia', tone: ChipTone.warning)
+        : satelitSiap
+        ? const StatusChip(label: 'Siap Offline', tone: ChipTone.success, dot: true)
+        : const StatusChip(label: 'Butuh Internet', tone: ChipTone.info);
     final terpakai = ref.watch(penyimpananTerpakaiProvider);
-    final total = ref.watch(totalPenyimpananMbProvider);
     return Column(
       children: [
         Expanded(
@@ -76,8 +97,9 @@ class _JenisPetaSheetState extends ConsumerState<JenisPetaSheet> {
               const SizedBox(height: 10),
               _PilihanPeta(
                 gambar: 'assets/images/thumb_topografi.jpg',
-                judul: 'Peta Standar OpenStreetMap',
-                isi: 'Peta vektor terang: jalan, sungai, desa, hutan. Tersedia offline setelah paket gunung diunduh.',
+                judul: 'Peta Standar (Topografi)',
+                isi:
+                    'Topografi: garis kontur, bayangan bukit, jalur pendakian, sungai & desa. Offline setelah paket gunung diunduh.',
                 ukuran: '± 10 MB',
                 tag: const StatusChip(label: 'Siap Offline', tone: ChipTone.success, dot: true),
                 terpilih: _l.jenis == JenisPeta.topografi,
@@ -86,15 +108,31 @@ class _JenisPetaSheetState extends ConsumerState<JenisPetaSheet> {
               const SizedBox(height: 10),
               _PilihanPeta(
                 gambar: 'assets/images/thumb_satelit.jpg',
-                judul: 'Citra Satelit Resolusi Tinggi',
-                isi: 'Butuh sumber citra berlisensi untuk dipakai offline. Direncanakan di fase lanjutan.',
-                ukuran: '± 180 MB',
-                tag: const StatusChip(label: 'Segera Hadir', tone: ChipTone.warning),
-                terpilih: false,
-                onTap: () => ScaffoldMessenger.of(
-                  context,
-                ).showSnackBar(const SnackBar(content: Text('Peta satelit offline belum tersedia.'))),
+                judul: 'Satelit',
+                isi:
+                    'Citra satelit dilihat dari atas, dengan jalan & label. Cocok untuk melihat tutupan hutan & jalan setapak.',
+                ukuran: satelitSiap ? '± $satelitMb MB' : 'Online',
+                tag: tagSatelit,
+                terpilih: _l.jenis == JenisPeta.satelit,
+                onTap: () => _pilihSatelit(JenisPeta.satelit),
               ),
+              const SizedBox(height: 10),
+              _PilihanPeta(
+                gambar: 'assets/images/thumb_satelit.jpg',
+                judul: '3D',
+                isi: 'Citra satelit dengan gunung timbul 3D. Miringkan & putar peta dengan dua jari.',
+                ukuran: satelitSiap ? '± $satelitMb MB' : 'Online',
+                tag: tagSatelit,
+                terpilih: _l.jenis == JenisPeta.tigaDimensi,
+                onTap: () => _pilihSatelit(JenisPeta.tigaDimensi),
+              ),
+              if (mapboxTersedia && !satelitSiap) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'Satelit & 3D butuh internet. Unduh paket satelit di halaman Detail Gunung agar bisa dipakai tanpa sinyal.',
+                  style: AppTypography.bodySm,
+                ),
+              ],
               const SizedBox(height: AppSpacing.lg),
               _Judul('Lapisan Informasi Tambahan', '${_l.jumlahAktif} Aktif'),
               const SizedBox(height: 10),
@@ -151,17 +189,10 @@ class _JenisPetaSheetState extends ConsumerState<JenisPetaSheet> {
                         children: [
                           Text('KAPASITAS PETA LOKAL', style: AppTypography.labelSm.c(AppColors.inkVariant)),
                           Text(
-                            '$terpakai MB terpakai / ${total ~/ 1024} GB',
+                            '$terpakai MB paket peta di perangkat',
                             style: AppTypography.labelMd.copyWith(fontSize: 14, color: AppColors.ink, letterSpacing: 0),
                           ),
                         ],
-                      ),
-                    ),
-                    SizedBox(
-                      width: 80,
-                      child: ClipRRect(
-                        borderRadius: AppRadius.pill,
-                        child: LinearProgressIndicator(value: terpakai / total, minHeight: 6, color: AppColors.navy),
                       ),
                     ),
                   ],
@@ -354,6 +385,11 @@ class _Legenda extends StatelessWidget {
       gayaPos(JenisPos.persimpangan, 'A'),
       gayaPos(JenisPos.titikTemu, 'A'),
       gayaPos(JenisPos.puncak, 'A'),
+      gayaPos(JenisPos.camp, 'A'),
+      gayaPos(JenisPos.shelter, 'A'),
+      gayaPos(JenisPos.sinyal, 'A'),
+      gayaPos(JenisPos.bahaya, 'A'),
+      gayaPos(JenisPos.pemandangan, 'A'),
     ];
     final pribadi = [for (final k in KategoriTitik.values) gayaWaypoint(k.name)];
     Widget item(GayaPenanda g) => SizedBox(

@@ -14,6 +14,9 @@ import 'package:ropreny_maps/data/katalog/katalog.dart';
 import 'package:ropreny_maps/features/navigasi/waktu_terang_provider.dart';
 import 'package:ropreny_maps/features/persiapan/perlengkapan.dart';
 
+import 'package:ropreny_maps/features/jalur/widgets/gambar_jalur_map.dart';
+
+import 'helpers/fakes.dart';
 import 'helpers/test_app.dart';
 
 typedef _Aksi = Future<void> Function(WidgetTester tester, AppUji app);
@@ -83,12 +86,25 @@ final _layar = <(String, String, {bool selesai, bool penuh, _Aksi? aksi})>[
   ('02_onboarding_2', Routes.onboarding2, selesai: false, penuh: true, aksi: null),
   ('03_izin_lokasi', Routes.izinLokasi, selesai: false, penuh: true, aksi: null),
   ('04_pilih_gunung', Routes.pilihGunung, selesai: true, penuh: false, aksi: null),
+  ('04b_filter_gunung', Routes.pilihGunung, selesai: true, penuh: true, aksi: (t, _) => _bukaSheet(t, 'Filter')),
   ('05_detail_gunung', '/gunung/bawakaraeng', selesai: true, penuh: false, aksi: null),
+  ('05c_gambar_jalur', Routes.gambarJalur('merbabu'), selesai: true, penuh: true, aksi: null),
+  ('05d_jalur_otomatis_osm', Routes.detailGunung('latimojong'), selesai: true, penuh: false, aksi: _tungguCuaca),
   ('06_detail_jalur', '/gunung/bawakaraeng/jalur/lembanna', selesai: true, penuh: false, aksi: null),
   ('07_bandingkan_jalur', '/gunung/bawakaraeng/bandingkan', selesai: true, penuh: false, aksi: null),
   ('08_rencana_pendakian', '/gunung/bawakaraeng/rencana', selesai: true, penuh: false, aksi: null),
   ('09_peta_navigasi', Routes.peta, selesai: true, penuh: false, aksi: null),
   ('09b_peta_layar_penuh', Routes.petaLayarPenuh, selesai: true, penuh: true, aksi: null),
+  (
+    '09c_ganti_peta',
+    Routes.peta,
+    selesai: true,
+    penuh: true,
+    aksi: (t, _) async {
+      await t.tap(find.text('Peta Navigasi'));
+      await t.pumpAndSettle();
+    },
+  ),
   ('10_jenis_peta', Routes.peta, selesai: true, penuh: true, aksi: (t, _) => _bukaSheet(t, 'Jenis peta')),
   ('11_tandai_titik', Routes.peta, selesai: true, penuh: true, aksi: (t, _) => _bukaSheet(t, 'Tandai titik')),
   ('12_peta_peringatan', Routes.petaPeringatan('simulasi'), selesai: true, penuh: false, aksi: null),
@@ -112,6 +128,8 @@ void main() {
         ..physicalSize = Size(412, penuh ? 915 : 2600) * 2
         ..devicePixelRatio = 2;
       addTearDown(tester.view.reset);
+      jamUji = () => DateTime(2026, 11, 26, 9, 45);
+      addTearDown(() => jamUji = DateTime.now);
 
       final app = (await tester.runAsync(
         () => pumpApp(
@@ -121,6 +139,7 @@ void main() {
           // Jam & matahari tetap agar teks "Terbenam … lagi" tidak berubah tiap kali test dijalankan.
           tambahan: [
             jamSekarangProvider.overrideWithValue(() => DateTime(2026, 11, 26, 9, 45)),
+            gambarPetaBuilderProvider.overrideWithValue((_) => const ColoredBox(color: Color(0xFFE6EBE4))),
             matahariProvider.overrideWithValue((
               terbit: DateTime(2026, 11, 26, 5, 37),
               terbenam: DateTime(2026, 11, 26, 17, 59),

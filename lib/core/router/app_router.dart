@@ -6,6 +6,8 @@ import '../../features/cuaca/screens/cuaca_screen.dart';
 import '../../features/darurat/screens/darurat_screen.dart';
 import '../../features/gunung/screens/detail_gunung_screen.dart';
 import '../../features/gunung/screens/pilih_gunung_screen.dart';
+import '../../features/jalur/screens/gambar_jalur_screen.dart';
+import '../../features/jalur/screens/kelola_titik_screen.dart';
 import '../../features/jalur/screens/bandingkan_jalur_screen.dart';
 import '../../features/jalur/screens/detail_jalur_screen.dart';
 import '../../features/jalur/screens/jalur_screen.dart';
@@ -118,6 +120,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // ── Layar penuh di luar shell ──────────────────────────────────
       GoRoute(path: Routes.darurat, parentNavigatorKey: _rootKey, builder: (_, _) => const DaruratScreen()),
       GoRoute(path: Routes.kompas, parentNavigatorKey: _rootKey, builder: (_, _) => const KompasScreen()),
+      GoRoute(
+        path: '/gambar-jalur/:gunungId',
+        parentNavigatorKey: _rootKey,
+        builder: (_, s) => GambarJalurScreen(gunungId: s.pathParameters['gunungId']!),
+      ),
+      GoRoute(
+        path: '/gambar-jalur/:gunungId/titik/:jalurId',
+        parentNavigatorKey: _rootKey,
+        builder: (_, s) =>
+            KelolaTitikScreen(gunungId: s.pathParameters['gunungId']!, jalurId: s.pathParameters['jalurId']!),
+      ),
       GoRoute(
         path: Routes.petaLayarPenuh,
         parentNavigatorKey: _rootKey,

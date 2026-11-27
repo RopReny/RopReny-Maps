@@ -20,7 +20,14 @@ import '../../../data/providers.dart';
 import '../../cuaca/cuaca_service.dart';
 import '../../jalur/bagikan_teks.dart';
 import '../../jalur/rencana_state.dart';
+import '../../navigasi/rekaman_notifier.dart';
+import '../../peta/map/mesin_peta.dart';
+import '../../peta/map/satelit_offline.dart';
+import '../../jalur/tambah_jalur.dart';
+import '../../jalur/widgets/saran_jalur_osm.dart';
 import '../widgets/gunung_cards.dart';
+import '../../../core/widgets/tarik_segarkan.dart';
+import '../../../features/segarkan_data.dart';
 
 /// Layar 05 — Detail Gunung.
 class DetailGunungScreen extends ConsumerStatefulWidget {
@@ -41,6 +48,21 @@ class _DetailGunungScreenState extends ConsumerState<DetailGunungScreen> {
     return r?.gunungId == gunungId ? r!.naikId : null;
   }();
 
+  @override
+  void initState() {
+    super.initState();
+    // Membuka gunung = memilihnya: Peta, Jalur, Cuaca & Darurat ikut gunung ini walau jalurnya belum dipilih.
+    // Tidak saat merekam, agar jejak & peringatan tidak tercampur antar gunung.
+    Future.microtask(() {
+      if (!mounted || ref.read(rekamanProvider).aktif || ref.read(gunungProvider(gunungId)) == null) return;
+      if (ref.read(rencanaProvider)?.gunungId == gunungId) {
+        ref.read(gunungPetaProvider.notifier).hapus();
+      } else {
+        ref.read(gunungPetaProvider.notifier).atur(gunungId);
+      }
+    });
+  }
+
   void _gunakan(Jalur j, Gunung gunung) {
     HapticFeedback.mediumImpact();
     ref.read(rencanaProvider.notifier).atur(RencanaPendakian(gunungId: gunungId, naikId: j.id, turunId: j.id));
@@ -54,6 +76,19 @@ class _DetailGunungScreenState extends ConsumerState<DetailGunungScreen> {
       ),
     );
     context.go(Routes.peta);
+  }
+
+  Future<void> _tambahJalur(Gunung gunung) async {
+    final id = await tambahJalurSendiri(context, ref, gunung);
+    if (id != null) _setelahTersimpan(id);
+  }
+
+  void _setelahTersimpan(String id) {
+    if (!mounted) return;
+    setState(() => _dipilih = id);
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Jalur tersimpan & terpilih. Ketuk "Gunakan" untuk memakainya.')));
   }
 
   @override
@@ -75,119 +110,158 @@ class _DetailGunungScreenState extends ConsumerState<DetailGunungScreen> {
         title: 'Detail Gunung',
         onShare: () => bagikanTeks(teksGunung(gunung, jalur), judul: gunung.nama),
       ),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.page, 10, AppSpacing.page, 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+      body: TarikSegarkan(
+        onRefresh: () => segarkanData(ref, gunungId: gunungId),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.page, 10, AppSpacing.page, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Symbols.landscape, size: 16, color: AppColors.inkVariant),
+                      const SizedBox(width: 6),
+                      Text(
+                        '${gunung.provinsi} · RopReny Maps',
+                        style: AppTypography.labelMd.copyWith(letterSpacing: 0),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text('Informasi lengkap rute dan paket peta ${gunung.nama}', style: AppTypography.bodyMd),
+                ],
+              ),
+            ),
+            _Hero(gunung: gunung),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.lg, AppSpacing.page, 0),
+              child: _PaketPetaSection(gunung: gunung),
+            ),
+            const SizedBox(height: AppSpacing.lg + 4),
+            Padding(
+              padding: AppSpacing.pagePadding,
+              child: jalur.isEmpty
+                  ? const SectionHeader(
+                      title: 'Pilihan Jalur Pendakian',
+                      subtitle: 'Belum ada jalur yang dipetakan',
+                      trailing: Icon(Symbols.hiking, color: AppColors.navy),
+                    )
+                  : _LangkahPilihJalur(jumlah: jalur.length, sudahDipilih: _dipilih != null),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            if (jalur.isEmpty)
+              Padding(
+                padding: AppSpacing.pagePadding,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Icon(Symbols.landscape, size: 16, color: AppColors.inkVariant),
-                    const SizedBox(width: 6),
-                    Text('${gunung.provinsi} · RopReny Maps', style: AppTypography.labelMd.copyWith(letterSpacing: 0)),
+                    SaranJalurOsm(gunung: gunung, onTersimpan: _setelahTersimpan),
+                    const SizedBox(height: AppSpacing.md),
+                    const InfoBanner(
+                      judul: 'Jalur gunung ini belum dipetakan',
+                      isi:
+                          'Peta dasar tetap bisa diunduh untuk offline. Untuk navigasi pos & peringatan keluar jalur, '
+                          'tambahkan jalurnya sendiri dari berkas GPX/KML (Strava, Wikiloc, AllTrails, dll.) '
+                          'atau dari rekaman pendakianmu.',
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    PrimaryButton(
+                      label: 'Tambah Jalur Sendiri',
+                      leadingIcon: Symbols.add_road,
+                      onPressed: () => _tambahJalur(gunung),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlineRowButton(
+                      label: 'Buka Peta & Rekam Jalur di Lapangan',
+                      icon: Symbols.footprint,
+                      onPressed: () {
+                        ref.read(gunungPetaProvider.notifier).atur(gunungId);
+                        context.go(Routes.peta);
+                      },
+                    ),
                   ],
                 ),
-                const SizedBox(height: 2),
-                Text('Informasi lengkap rute dan paket peta ${gunung.nama}', style: AppTypography.bodyMd),
-              ],
-            ),
-          ),
-          _Hero(gunung: gunung),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.lg, AppSpacing.page, 0),
-            child: _PaketPetaSection(gunung: gunung),
-          ),
-          const SizedBox(height: AppSpacing.lg + 4),
-          Padding(
-            padding: AppSpacing.pagePadding,
-            child: jalur.isEmpty
-                ? const SectionHeader(
-                    title: 'Pilihan Jalur Pendakian',
-                    subtitle: 'Belum ada jalur yang dipetakan',
-                    trailing: Icon(Symbols.hiking, color: AppColors.navy),
-                  )
-                : _LangkahPilihJalur(jumlah: jalur.length, sudahDipilih: _dipilih != null),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          if (jalur.isEmpty)
-            const Padding(
-              padding: AppSpacing.pagePadding,
-              child: InfoBanner(
-                judul: 'Jalur gunung ini belum dipetakan',
-                isi:
-                    'Peta dasar OpenStreetMap tetap bisa diunduh untuk dipakai offline, tetapi daftar pos, '
-                    'navigasi menuju pos, peringatan keluar jalur, dan prakiraan cuaca per zona belum tersedia. '
-                    'Kamu bisa mengimpor GPX jalur di tab Jalur setelah data tersedia.',
               ),
-            ),
-          if (gunung.dariOsm) ...[
-            const SizedBox(height: AppSpacing.md),
-            Padding(
-              padding: AppSpacing.pagePadding,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Ditambahkan dari pencarian OpenStreetMap · data © kontributor OpenStreetMap',
-                    style: AppTypography.bodySm,
-                  ),
-                  const SizedBox(height: 10),
-                  OutlineRowButton(
-                    label: 'Hapus dari Daftar',
-                    icon: Symbols.delete,
-                    iconColor: AppColors.red,
-                    onPressed: () async {
-                      await ref.read(daftarGunungProvider.notifier).hapusKustom(gunungId);
-                      if (context.mounted) context.go(Routes.pilihGunung);
-                    },
-                  ),
-                ],
+            if (gunung.dariOsm) ...[
+              const SizedBox(height: AppSpacing.md),
+              Padding(
+                padding: AppSpacing.pagePadding,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Ditambahkan dari pencarian OpenStreetMap · data © kontributor OpenStreetMap',
+                      style: AppTypography.bodySm,
+                    ),
+                    const SizedBox(height: 10),
+                    OutlineRowButton(
+                      label: 'Hapus dari Daftar',
+                      icon: Symbols.delete,
+                      iconColor: AppColors.red,
+                      onPressed: () async {
+                        if (ref.read(gunungPetaProvider) == gunungId) ref.read(gunungPetaProvider.notifier).hapus();
+                        await ref.read(daftarGunungProvider.notifier).hapusKustom(gunungId);
+                        if (context.mounted) context.go(Routes.pilihGunung);
+                      },
+                    ),
+                  ],
+                ),
               ),
-            ),
+            ],
+            for (final j in jalur)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpacing.page, 0, AppSpacing.page, AppSpacing.md),
+                child: _JalurCard(
+                  jalur: j,
+                  dipilih: _dipilih == j.id,
+                  aktif: rencana?.gunungId == gunungId && rencana?.naikId == j.id,
+                  onPilih: () {
+                    HapticFeedback.selectionClick();
+                    setState(() => _dipilih = j.id);
+                  },
+                  onDetail: () => context.push(Routes.detailJalur(gunungId, j.id)),
+                ),
+              ),
+            if (jalur.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpacing.page, 0, AppSpacing.page, AppSpacing.md),
+                child: OutlineRowButton(
+                  label: 'Tambah Jalur Sendiri (GPX / KML / Rekaman)',
+                  icon: Symbols.add_road,
+                  onPressed: () => _tambahJalur(gunung),
+                ),
+              ),
+            if (jalur.length > 1) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Padding(
+                padding: AppSpacing.pagePadding,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('PERENCANAAN LANJUTAN', style: AppTypography.labelMd.c(AppColors.inkVariant)),
+                    const SizedBox(height: 12),
+                    OutlineRowButton(
+                      label: 'Bandingkan ${jalur.length} Jalur Sekaligus',
+                      icon: Symbols.compare_arrows,
+                      onPressed: () => context.push(Routes.bandingkanJalur(gunungId)),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlineRowButton(
+                      label: 'Rencanakan Lintas Jalur (Naik–Turun)',
+                      icon: Symbols.alt_route,
+                      iconColor: AppColors.orange,
+                      onPressed: () => context.push(Routes.rencanaPendakian(gunungId)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ],
-          for (final j in jalur)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.page, 0, AppSpacing.page, AppSpacing.md),
-              child: _JalurCard(
-                jalur: j,
-                dipilih: _dipilih == j.id,
-                aktif: rencana?.gunungId == gunungId && rencana?.naikId == j.id,
-                onPilih: () {
-                  HapticFeedback.selectionClick();
-                  setState(() => _dipilih = j.id);
-                },
-                onDetail: () => context.push(Routes.detailJalur(gunungId, j.id)),
-              ),
-            ),
-          if (jalur.length > 1) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Padding(
-              padding: AppSpacing.pagePadding,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('PERENCANAAN LANJUTAN', style: AppTypography.labelMd.c(AppColors.inkVariant)),
-                  const SizedBox(height: 12),
-                  OutlineRowButton(
-                    label: 'Bandingkan ${jalur.length} Jalur Sekaligus',
-                    icon: Symbols.compare_arrows,
-                    onPressed: () => context.push(Routes.bandingkanJalur(gunungId)),
-                  ),
-                  const SizedBox(height: 10),
-                  OutlineRowButton(
-                    label: 'Rencanakan Lintas Jalur (Naik–Turun)',
-                    icon: Symbols.alt_route,
-                    iconColor: AppColors.orange,
-                    onPressed: () => context.push(Routes.rencanaPendakian(gunungId)),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ],
+        ),
       ),
       bottomNavigationBar: jalur.isEmpty
           ? null
@@ -354,9 +428,9 @@ class _PaketPetaSectionState extends ConsumerState<_PaketPetaSection> {
         _PaketCard(
           icon: Symbols.layers,
           iconColor: AppColors.navy,
-          judul: 'Peta Standar OpenStreetMap',
+          judul: 'Peta Standar (Topografi)',
           terverifikasi: siap,
-          deskripsi: 'Vektor zoom 9–14 · ± ${g.ukuranPaketMb} MB · area ± 14 × 14 km',
+          deskripsi: 'Kontur, jalur pendakian, sungai & desa · zoom 9–14 · ± ${g.ukuranPaketMb} MB · area ± 14 × 14 km',
           catatan: siap ? 'Tersimpan di perangkat' : 'Unduh selagi ada internet',
           aksi: siap
               ? SoftButton(
@@ -373,15 +447,74 @@ class _PaketPetaSectionState extends ConsumerState<_PaketPetaSection> {
                 ),
         ),
         const SizedBox(height: 12),
-        _PaketCard(
-          icon: Symbols.satellite_alt,
-          iconColor: AppColors.orange,
-          judul: 'Peta Satelit Resolusi Tinggi',
-          deskripsi: 'Butuh sumber citra berlisensi untuk offline',
-          catatan: 'Fase lanjutan',
-          aksi: const SoftButton(label: 'Segera Hadir', icon: Symbols.schedule, onPressed: null),
-        ),
+        _PaketSatelitCard(gunung: g),
       ],
+    );
+  }
+}
+
+/// Paket satelit & 3D offline (Mapbox): citra satelit + data ketinggian untuk area gunung.
+class _PaketSatelitCard extends ConsumerWidget {
+  const _PaketSatelitCard({required this.gunung});
+
+  final Gunung gunung;
+
+  Future<void> _unduh(BuildContext context, WidgetRef ref) async {
+    final pesan = ScaffoldMessenger.of(context);
+    final galat = await ref.read(paketSatelitProvider.notifier).unduh(gunung);
+    pesan.showSnackBar(
+      SnackBar(content: Text(galat ?? 'Peta satelit & 3D ${gunung.nama} tersimpan. Bisa dipakai tanpa sinyal.')),
+    );
+  }
+
+  Future<void> _hapus(BuildContext context, WidgetRef ref, int mb) async {
+    final ya = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Hapus peta satelit?'),
+        content: Text('Paket satelit & 3D ${gunung.nama} (± $mb MB) dihapus dari perangkat. Peta standar tetap ada.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Batal')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.red, minimumSize: const Size(96, 48)),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (ya == true) await ref.read(paketSatelitProvider.notifier).hapus(gunung.id);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = ref.watch(paketSatelitProvider)[gunung.id];
+    final siap = p?.siap ?? false;
+    final mengunduh = p?.mengunduh ?? false;
+    final mb = p?.mb ?? perkiraanSatelitMb;
+    return _PaketCard(
+      icon: Symbols.satellite_alt,
+      iconColor: AppColors.orange,
+      judul: 'Peta Satelit & 3D',
+      terverifikasi: siap,
+      deskripsi:
+          'Citra satelit + gunung timbul 3D · zoom $zoomMinSatelit–$zoomMaksSatelit · ± $mb MB · area ± 14 × 14 km',
+      catatan: !mapboxTersedia
+          ? 'Belum aktif di versi ini'
+          : siap
+          ? 'Tersimpan · Satelit & 3D bisa tanpa sinyal'
+          : 'Unduh pakai Wi-Fi, ukurannya besar',
+      aksi: !mapboxTersedia
+          ? const SoftButton(label: 'Tidak Tersedia', icon: Symbols.block, onPressed: null)
+          : mengunduh
+          ? SoftButton(
+              label: 'Mengunduh ${((p?.progres ?? 0) * 100).round()}%',
+              icon: Symbols.download,
+              onPressed: null,
+            )
+          : siap
+          ? SoftButton(label: 'Hapus', icon: Symbols.delete, onPressed: () => _hapus(context, ref, mb))
+          : SoftButton(label: 'Unduh (± $mb MB)', icon: Symbols.download, onPressed: () => _unduh(context, ref)),
     );
   }
 }
@@ -497,7 +630,7 @@ class _LangkahPilihJalur extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Ada $jumlah jalur resmi. Urutan pos, estimasi tiba, peringatan keluar jalur, dan jam putar balik '
+            'Ada $jumlah jalur. Urutan pos, estimasi tiba, peringatan keluar jalur, dan jam putar balik '
             'dihitung dari jalur yang kamu pilih. Ketuk kartu untuk memilih.',
             style: AppTypography.bodySm.copyWith(color: AppColors.white.withValues(alpha: 0.85)),
           ),

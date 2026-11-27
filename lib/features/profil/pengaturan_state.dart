@@ -3,14 +3,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/geo/koordinat.dart';
 import '../../data/providers.dart';
 
+/// Interval GPS. Angka di label harus sama dengan [detik]/[meter] yang benar-benar dipakai GPS.
 enum IntervalGps {
-  hemat('Hemat baterai · 10 dtk / 5 m'),
-  presisi('Presisi tinggi · 2 dtk / 1 m'),
-  ultra('Super hemat · 30 dtk / 15 m');
+  hemat(5, 3, 'Hemat baterai'),
+  presisi(2, 1, 'Presisi tinggi'),
+  ultra(30, 15, 'Super hemat');
 
-  const IntervalGps(this.label);
+  const IntervalGps(this.detik, this.meter, this.nama);
 
-  final String label;
+  final int detik;
+  final int meter;
+  final String nama;
+
+  String get label => '$nama · $detik dtk / $meter m';
 }
 
 /// Pengaturan navigasi (layar 19), disimpan di SharedPreferences.

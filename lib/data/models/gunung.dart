@@ -50,7 +50,7 @@ class Gunung {
   /// Ditambahkan pengguna dari pencarian OpenStreetMap (bukan katalog bawaan).
   bool get dariOsm => id.startsWith('osm-');
 
-  /// Disimpan untuk gunung tambahan pengguna (status paket dibaca ulang dari MapLibre).
+  /// Disimpan untuk gunung tambahan pengguna (status paket dibaca ulang dari penyimpanan peta).
   Map<String, dynamic> toJson() => {
     'id': id,
     'nama': nama,
@@ -75,7 +75,7 @@ class Gunung {
     pusat: LatLon((j['lat'] as num).toDouble(), (j['lon'] as num).toDouble()),
   );
 
-  Gunung copyWith({StatusPaket? status, double? progres, int? ukuranPaketMb}) => Gunung(
+  Gunung copyWith({StatusPaket? status, double? progres, int? ukuranPaketMb, int? jumlahJalur}) => Gunung(
     id: id,
     nama: nama,
     provinsi: provinsi,
@@ -87,7 +87,7 @@ class Gunung {
     pusat: pusat,
     progres: progres ?? this.progres,
     gambar: gambar,
-    jumlahJalur: jumlahJalur,
+    jumlahJalur: jumlahJalur ?? this.jumlahJalur,
     kesulitan: kesulitan,
   );
 }

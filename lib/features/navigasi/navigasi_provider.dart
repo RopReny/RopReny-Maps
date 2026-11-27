@@ -89,6 +89,8 @@ final jalurAktifProvider = Provider<JalurAktif?>((ref) {
   // Tanpa rencana tidak ada jalur aktif: pendaki harus memilih jalurnya sendiri.
   final rencana = ref.watch(rencanaProvider);
   if (rencana == null) return null;
+  // Sedang membuka peta gunung lain tanpa jalur: jangan pakai jalur rencana (bisa memicu peringatan palsu).
+  if (ref.watch(gunungPetaProvider) != null) return null;
   final sudahPuncak = ref.watch(rekamanProvider.select((r) => r.sudahPuncak));
   final id = sudahPuncak ? rencana.turunId : rencana.naikId;
   final jalur = ref.watch(jalurLengkapProvider(id));

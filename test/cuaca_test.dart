@@ -20,9 +20,12 @@ void main() {
       if (!online) throw http.ClientException('tanpa sinyal');
       return asli.get(req.url);
     });
+    final db = databaseUji();
+    addTearDown(db.close);
     final c = ProviderContainer(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
+        databaseProvider.overrideWithValue(db),
         httpClientProvider.overrideWithValue(client),
         intervalCuacaProvider.overrideWithValue(null),
       ],

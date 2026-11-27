@@ -90,18 +90,34 @@ class RekamanState {
   );
 }
 
+/// Garis jejak untuk digambar di peta: titik yang tersimpan + ekor ke posisi terkini selama merekam,
+/// sehingga garis selalu tersambung sampai titik posisi pendaki (tidak menunggu titik berikutnya tersimpan).
+List<LatLon> garisJejakLangsung(List<LatLon> jejak, LatLon? posisi, {required bool merekam}) {
+  if (!merekam || posisi == null || jejak.isEmpty) return jejak;
+  if (Geo.jarak(jejak.last, posisi) < 0.5) return jejak;
+  return [...jejak, posisi];
+}
+
 final rekamanProvider = NotifierProvider<RekamanNotifier, RekamanState>(RekamanNotifier.new);
 
 /// Rekam jejak: menyaring titik GPS, menghitung statistik, menulis ke SQLite bertahap.
 class RekamanNotifier extends Notifier<RekamanState> {
-  /// Titik dengan akurasi lebih buruk dari ini dibuang.
+  /// Titik dengan akurasi lebih buruk dari ini tidak dihitung ke jarak/statistik.
   static const akurasiMaks = 35.0;
+
+  /// Batas akurasi agar titik tetap digambar di garis jejak (GPS lemah, mis. di bawah pohon rapat
+  /// atau di dalam ruangan). Garis tetap mengikuti, hanya jaraknya tidak dihitung.
+  static const akurasiGarisMaks = 120.0;
 
   /// Kecepatan di atas ini (m/s) dianggap lompatan GPS, bukan langkah kaki.
   static const kecepatanMaks = 5.0;
 
   /// Ambang histeresis ketinggian agar derau GPS tidak menambah "naik".
   static const histeresisM = 3.0;
+
+  /// Jarak minimum dari titik jejak terakhir sebelum titik baru ditambahkan: cukup kecil agar
+  /// garis tampak mengikuti langkah, cukup besar agar getaran GPS saat diam tidak menjadi coretan.
+  static double ambangJejak(double akurasi) => (akurasi * 0.4).clamp(2.0, 6.0);
 
   double? _elevRef;
   LatLon? _puncak;
@@ -145,6 +161,9 @@ class RekamanNotifier extends Notifier<RekamanState> {
     final id = await _db.mulaiTrack(gunungId: gunungId, jalurNaikId: jalurNaikId, jalurTurunId: jalurTurunId);
     state = RekamanState(status: StatusRekam.merekam, trackId: id, mulai: DateTime.now());
     ref.read(modeLatarProvider.notifier).atur(true);
+    // Garis langsung berawal dari posisi saat ini, tanpa menunggu fix GPS berikutnya.
+    final kini = ref.read(posisiProvider).value;
+    if (kini != null) _terima(kini);
   }
 
   void jeda() {
@@ -176,21 +195,25 @@ class RekamanNotifier extends Notifier<RekamanState> {
 
   void _terima(PosisiGps p) {
     if (state.status != StatusRekam.merekam || state.trackId == null) return;
-    if (p.akurasi > akurasiMaks) return;
+    if (p.akurasi > akurasiGarisMaks) return;
+    final lemah = p.akurasi > akurasiMaks;
 
     final sebelum = state.terakhir;
-    var tambahJarak = 0.0;
     if (sebelum != null) {
-      tambahJarak = Geo.jarak(sebelum.titik, p.titik);
       final detik = p.waktu.difference(sebelum.waktu).inMilliseconds / 1000;
-      if (detik > 0 && tambahJarak / detik > kecepatanMaks) return; // lompatan GPS
-      // Abaikan getaran posisi saat diam (lebih kecil dari akurasi).
-      if (tambahJarak < p.akurasi / 2) tambahJarak = 0;
+      if (detik > 0 && Geo.jarak(sebelum.titik, p.titik) / detik > kecepatanMaks) return; // lompatan GPS
     }
+    // Bandingkan dengan titik jejak terakhir (bukan fix sebelumnya): langkah pelan yang tiap fix-nya
+    // kecil tetap terkumpul, sehingga garis jejak terus tersambung mengikuti pendaki.
+    final jangkar = state.jejak.isEmpty ? null : state.jejak.last;
+    final dariJangkar = jangkar == null ? 0.0 : Geo.jarak(jangkar, p.titik);
+    final tambahTitik = jangkar == null || dariJangkar >= ambangJejak(p.akurasi);
+    final tambahJarak = jangkar != null && tambahTitik && !lemah ? dariJangkar : 0.0;
 
     final elev = ref.read(ketinggianProvider).meter ?? p.elevasi;
     var naik = state.naikM, turun = state.turunM;
-    if (elev != null) {
+    // GPS lemah: hanya untuk garis; ketinggian, naik/turun & deteksi puncak menunggu sinyal bagus.
+    if (elev != null && !lemah) {
       _elevRef ??= elev;
       if (elev - _elevRef! >= histeresisM) {
         naik += elev - _elevRef!;
@@ -201,14 +224,16 @@ class RekamanNotifier extends Notifier<RekamanState> {
       }
     }
 
-    final sampai = _puncak != null && Geo.jarak(p.titik, _puncak!) < 80;
+    final sampai = !lemah && _puncak != null && Geo.jarak(p.titik, _puncak!) < 80;
     state = state.copyWith(
       terakhir: p,
       jarakM: state.jarakM + tambahJarak,
       naikM: naik,
       turunM: turun,
-      elevasiMaks: elev == null ? null : (state.elevasiMaks == null || elev > state.elevasiMaks! ? elev : null),
-      jejak: tambahJarak > 0 || sebelum == null ? [...state.jejak, p.titik] : state.jejak,
+      elevasiMaks: elev == null || lemah
+          ? null
+          : (state.elevasiMaks == null || elev > state.elevasiMaks! ? elev : null),
+      jejak: tambahTitik ? [...state.jejak, p.titik] : state.jejak,
       sudahPuncak: state.sudahPuncak || sampai,
     );
 

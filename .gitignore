@@ -51,3 +51,6 @@ test/failures/
 android/key.properties
 *.jks
 *.keystore
+
+# Token Mapbox (dibaca lewat --dart-define-from-file) - JANGAN di-push
+mapbox.env.json

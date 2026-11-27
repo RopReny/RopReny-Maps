@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:async';
 import 'dart:convert';
 
@@ -18,6 +19,9 @@ import 'package:ropreny_maps/features/peta/widgets/peta_skematik.dart';
 /// Posisi palsu: di Jalur A antara Pos 2 dan Pos 3 Bawakaraeng.
 const posisiUji = LatLon(-5.2820, 119.9276);
 
+/// Jam acuan data cuaca tiruan; golden screenshot memakai jam tetap.
+DateTime Function() jamUji = DateTime.now;
+
 class FakeLokasiService implements LokasiService {
   FakeLokasiService({this.izin = StatusIzinLokasi.diizinkan});
 
@@ -29,14 +33,23 @@ class FakeLokasiService implements LokasiService {
   /// Kirim posisi baru ke aliran (untuk menguji rekaman & peringatan).
   void kirim(PosisiGps p) => _ctrl.add(p);
 
+  /// true bila GPS sedang didengarkan (aliran aktif).
+  bool get gpsAktif => _ctrl.hasListener;
+
   @override
   Future<StatusIzinLokasi> status() async => izin;
 
   @override
   Future<StatusIzinLokasi> mintaIzin() async => izin = StatusIzinLokasi.diizinkan;
 
+  /// Setelan GPS terakhir yang diminta aplikasi (interval & jarak minimum).
+  SetelanGps? setelanTerakhir;
+
   @override
-  Stream<PosisiGps> aliran(SetelanGps setelan) => _ctrl.stream;
+  Stream<PosisiGps> aliran(SetelanGps setelan) {
+    setelanTerakhir = setelan;
+    return _ctrl.stream;
+  }
 
   @override
   Future<PosisiGps?> terakhir() async => izin == StatusIzinLokasi.diizinkan ? _awal : null;
@@ -88,7 +101,7 @@ class FakeOfflineService implements PetaOfflineService {
   Future<Map<String, int>> daftar() async => Map.of(_tersimpan);
 
   @override
-  Future<void> hapus(int regionId) async => _tersimpan.removeWhere((_, v) => v == regionId);
+  Future<void> hapus(String gunungId) async => _tersimpan.remove(gunungId);
 
   @override
   Future<void> bersihkanCache() async {}
@@ -96,7 +109,7 @@ class FakeOfflineService implements PetaOfflineService {
   @override
   Stream<ProgresUnduh> unduh(Gunung g) async* {
     yield const ProgresUnduh(0.5, 2 << 20);
-    _tersimpan[g.id] = _tersimpan.length + 1;
+    _tersimpan[g.id] = 7 << 20;
     yield const ProgresUnduh(1, 7 << 20);
   }
 }
@@ -134,10 +147,27 @@ http.Client httpUji() => MockClient((req) async {
       headers: {'content-type': 'application/json; charset=utf-8'},
     );
   }
-  if (req.url.path == '/v1/elevation') {
-    return http.Response(jsonEncode({'elevation': [3100.0]}), 200);
+  if (req.url.host.contains('overpass')) {
+    // Data OSM asli sekitar Latimojong; gunung lain: tidak ada jalan setapak.
+    final latimojong = req.body.contains('-3.3836');
+    return http.Response.bytes(
+      latimojong
+          ? File('test/fixtures/overpass_latimojong.json').readAsBytesSync()
+          : utf8.encode(jsonEncode({'elements': <Object>[]})),
+      200,
+    );
   }
-  final jam = [for (var i = 0; i < 48; i++) DateTime.now().add(Duration(hours: i)).toIso8601String().substring(0, 16)];
+  if (req.url.path == '/v1/elevation') {
+    // Satu titik: 3100 m. Banyak titik: naik 20 m per titik (jalur yang digambar).
+    final n = (req.url.queryParameters['latitude'] ?? '').split(',').length;
+    return http.Response(
+      jsonEncode({
+        'elevation': n == 1 ? [3100.0] : [for (var i = 0; i < n; i++) 2200.0 + i * 20],
+      }),
+      200,
+    );
+  }
+  final jam = [for (var i = 0; i < 48; i++) jamUji().add(Duration(hours: i)).toIso8601String().substring(0, 16)];
   Map<String, dynamic> lokasi(double suhu) => {
     'current': {
       'temperature_2m': suhu,
@@ -159,5 +189,5 @@ http.Client httpUji() => MockClient((req) async {
   return http.Response(jsonEncode([lokasi(11), lokasi(14), lokasi(21)]), 200);
 });
 
-/// Peta tiruan: platform view MapLibre tidak tersedia di widget test.
+/// Peta tiruan: platform view peta tidak tersedia di widget test.
 Widget petaUji(String gunungId, PetaKontroler kontroler) => const PetaSkematik();

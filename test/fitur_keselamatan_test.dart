@@ -129,7 +129,7 @@ void main() {
       expect(nav.jarakM, closeTo(Geo.panjang(jejak), 15));
       // Arah kembali ke selatan (jejak dibuat berjalan ke utara).
       expect(nav.bearing, inInclusiveRange(150, 210));
-      expect(find.text('KEMBALI MENYUSURI JEJAK'), findsOneWidget);
+      expect(find.text('Balik lewat jejak'), findsOneWidget);
 
       await tester.tap(find.text('Berhenti'));
       await tester.pump();
@@ -145,6 +145,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Kembali menyusuri jejak'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Puncak Bawakaraeng'), 200, scrollable: find.byType(Scrollable).last);
+      // Semua pos ada dalam satu grup: item sudah dibangun walau belum terlihat, jadi pastikan terlihat dulu.
+      await tester.ensureVisible(find.text('Puncak Bawakaraeng'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Puncak Bawakaraeng'));
       await tester.pumpAndSettle();
       final t = app.container.read(tujuanProvider);
@@ -153,7 +156,7 @@ void main() {
       // Menyusuri jalur: lebih jauh dari garis lurus, dan garis panduan mengikuti titik-titik jalur.
       expect(nav.jarakM, greaterThan(Geo.jarak(posisiUji, nav.akhir)));
       expect(nav.garisPandu.length, greaterThan(3));
-      expect(find.text('MENYUSURI JALUR'), findsOneWidget);
+      expect(find.text('Menyusuri jalur'), findsOneWidget);
     });
   });
 
@@ -280,7 +283,7 @@ void main() {
       await tester.tap(find.byTooltip('Hapus pencarian'));
       await tester.pumpAndSettle();
       expect(find.text('Gunung Bawakaraeng'), findsOneWidget);
-      expect(find.text('Jalur Lengkap'), findsOneWidget);
+      expect(find.text('Jalur Lengkap'), findsNothing);
     });
 
     Finder diSheet(String teks) => find.descendant(of: find.byType(BottomSheet), matching: find.text(teks));
@@ -298,7 +301,7 @@ void main() {
       await pumpApp(tester);
       await tester.pumpAndSettle();
       expect(find.text('Semua'), findsNothing);
-      expect(find.text('Gunung lain di Sulawesi'), findsOneWidget);
+      expect(find.text('Gunung di Sulawesi'), findsOneWidget);
       expect(find.text('Gunung Bawakaraeng'), findsOneWidget);
       expect(find.text('Gunung Merbabu'), findsNothing);
       expect(find.text('Gunung Rinjani'), findsNothing);
@@ -364,6 +367,9 @@ void main() {
       expect(g.pulau, 'Jawa');
       expect(g.ketinggian, 2084);
       expect(g.adaDataJalur, isFalse);
+      expect(find.textContaining('Unduh gunung ('), findsOneWidget);
+      await tester.tap(find.textContaining('Unduh gunung ('));
+      await tester.pumpAndSettle();
       expect(find.text('Jalur gunung ini belum dipetakan'), findsOneWidget);
     });
   });

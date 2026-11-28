@@ -13,6 +13,7 @@ import 'package:ropreny_maps/features/jalur/tambah_jalur.dart';
 import 'package:ropreny_maps/features/jalur/widgets/gambar_jalur_map.dart';
 import 'package:ropreny_maps/features/navigasi/navigasi_provider.dart';
 import 'package:ropreny_maps/features/navigasi/rekaman_notifier.dart';
+import 'package:ropreny_maps/features/navigasi/waktu_terang_provider.dart';
 
 import 'helpers/test_app.dart';
 
@@ -349,14 +350,23 @@ void main() {
     });
 
     testWidgets('Tandai titik: semua kategori terlihat, Pos bernomor otomatis', (tester) async {
-      final app = await pumpApp(tester, lokasi: Routes.peta);
+      // Jam tetap pagi agar peringatan "gelap sebentar lagi" tidak menutupi layar saat test dijalankan sore hari.
+      final app = await pumpApp(
+        tester,
+        lokasi: Routes.peta,
+        tambahan: [
+          jamSekarangProvider.overrideWithValue(() => DateTime(2026, 11, 26, 9, 45)),
+          matahariProvider.overrideWithValue((
+            terbit: DateTime(2026, 11, 26, 5, 37),
+            terbenam: DateTime(2026, 11, 26, 17, 59),
+          )),
+        ],
+      );
       await tester.pumpAndSettle();
       await tester.runAsync(() => app.container.read(rekamanProvider.notifier).mulai(gunungId: 'bawakaraeng'));
       await tester.pumpAndSettle();
       Future<void> bukaSheet() async {
-        final t = find.byTooltip('Tandai titik');
-        await tester.scrollUntilVisible(t, 300, scrollable: find.byType(Scrollable).first);
-        await tester.tap(t);
+        await tapSetelahScroll(tester, find.byTooltip('Tandai titik'));
         await tester.pumpAndSettle();
       }
 
@@ -367,7 +377,12 @@ void main() {
           await tester.pump();
         }
         await tester.tap(find.text('Simpan Titik'));
-        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+        // Penyimpanan ke database butuh beberapa putaran async nyata; tunggu sampai lembar tertutup.
+        await tester.pump();
+        for (var i = 0; i < 50 && find.text('Menyimpan…').evaluate().isNotEmpty; i++) {
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+          await tester.pump(const Duration(milliseconds: 50));
+        }
         await tester.pumpAndSettle();
         // Tunggu snackbar "Titik tersimpan" hilang agar tidak menutupi tombol.
         await tester.pump(const Duration(seconds: 5));
@@ -478,7 +493,7 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
       app.router.go(Routes.detailJalur('merbabu', 'u$id'));
       await tester.pumpAndSettle();
-      await tapSetelahScroll(tester, find.text('Perbarui Jalur (jalur di lapangan berubah)'));
+      await tapSetelahScroll(tester, find.text('Bila jalur di lapangan berubah'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Dari berkas GPX / KML'));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));

@@ -89,8 +89,7 @@ class SatelitPill extends ConsumerWidget {
     return Semantics(
       label: p == null ? 'Mencari sinyal GPS' : 'Akurasi GPS ${p.akurasi.round()} meter',
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: const BoxDecoration(color: AppColors.surfaceHigh, borderRadius: AppRadius.pill),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

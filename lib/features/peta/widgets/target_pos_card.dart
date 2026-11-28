@@ -32,7 +32,7 @@ class TargetPosCard extends ConsumerWidget {
       isi = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Pilih jalur pendakian dulu', style: AppTypography.headlineSm),
+          Text('Pilih jalur pendakian dulu', style: AppTypography.headlineSm.c(AppColors.ink)),
           const SizedBox(height: 4),
           Text(
             'Navigasi pos, estimasi tiba, dan peringatan keluar jalur aktif setelah kamu memilih gunung '
@@ -40,11 +40,7 @@ class TargetPosCard extends ConsumerWidget {
             style: AppTypography.bodyMd,
           ),
           const SizedBox(height: 12),
-          PrimaryButton(
-            label: 'Pilih Gunung & Jalur',
-            leadingIcon: Symbols.landscape,
-            onPressed: () => context.go(Routes.pilihGunung),
-          ),
+          PrimaryButton(label: 'Pilih Gunung & Jalur', onPressed: () => context.go(Routes.pilihGunung)),
         ],
       );
     } else if (posisi == null || nav == null) {
@@ -59,7 +55,7 @@ class TargetPosCard extends ConsumerWidget {
       isi = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Di luar area jalur', style: AppTypography.headlineSm),
+          Text('Di luar area jalur', style: AppTypography.headlineSm.c(AppColors.ink)),
           const SizedBox(height: 4),
           Text(
             'Kamu ${Fmt.km(nav.jarakKeJalurM / 1000)} dari ${jalur.jalur.namaLengkap}. '
@@ -85,60 +81,45 @@ class TargetPosCard extends ConsumerWidget {
                   children: [
                     Text(
                       berikut == null ? 'Tiba di ${jalur.turun ? 'basecamp' : 'puncak'}' : 'Menuju ${berikut.pos.nama}',
-                      style: AppTypography.headlineMd.copyWith(fontSize: 22),
+                      style: AppTypography.headlineMd.copyWith(fontSize: 22, color: AppColors.ink),
                     ),
                     if (berikut?.pos.subjudul != null) Text(berikut!.pos.subjudul!, style: AppTypography.bodyMd),
                   ],
                 ),
               ),
-              if (nav.etaKePos != null)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: AppColors.orangeSoft.withValues(alpha: 0.7),
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                  ),
-                  child: Column(
-                    children: [
-                      Text(formatEta(nav.etaKePos!), style: AppTypography.telemetryMd.c(AppColors.orangeInk)),
-                      Text('Estimasi Tiba', style: AppTypography.bodySm),
-                    ],
-                  ),
+              if (nav.etaKePos != null) ...[
+                const SizedBox(width: AppSpacing.md),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(formatEta(nav.etaKePos!), style: AppTypography.telemetryMd),
+                    Text('Estimasi Tiba', style: AppTypography.bodySm.c(AppColors.telemetryGray)),
+                  ],
                 ),
+              ],
             ],
           ),
           if (berikut != null) ...[
-            const SizedBox(height: 12),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(AppRadius.md)),
-              child: Wrap(
-                spacing: 14,
-                runSpacing: 6,
+            const SizedBox(height: 8),
+            Text.rich(
+              TextSpan(
+                style: AppTypography.bodyMd.c(AppColors.inkVariant),
                 children: [
-                  _Statistik(Symbols.straighten, AppColors.red, '${Fmt.km(nav.jarakKePosM! / 1000)} lagi'),
+                  TextSpan(text: '${Fmt.km(nav.jarakKePosM! / 1000)} lagi'),
                   if (nav.naikKePosM != null)
-                    _Statistik(
-                      nav.naikKePosM! >= 0 ? Symbols.trending_up : Symbols.trending_down,
-                      AppColors.green,
-                      '${nav.naikKePosM! >= 0 ? '+' : ''}${Fmt.ribuan(nav.naikKePosM!.round())} m',
-                    ),
+                    TextSpan(text: ' · ${nav.naikKePosM! >= 0 ? '+' : ''}${Fmt.ribuan(nav.naikKePosM!.round())} m'),
                   if (nav.bearingKePos != null)
-                    _Statistik(
-                      Symbols.explore,
-                      AppColors.orange,
-                      '${nav.bearingKePos!.round()}° ${arahMataAngin(nav.bearingKePos!, singkat: true)}',
+                    TextSpan(
+                      text: ' · ${nav.bearingKePos!.round()}° ${arahMataAngin(nav.bearingKePos!, singkat: true)}',
                     ),
-                  _Statistik(
-                    Symbols.near_me,
-                    nav.jarakKeJalurM > 50 ? AppColors.red : AppColors.navy,
-                    '${nav.jarakKeJalurM.round()} m dari jalur',
+                  TextSpan(
+                    text: ' · ${nav.jarakKeJalurM.round()} m dari jalur',
+                    style: nav.jarakKeJalurM > 50 ? AppTypography.bodyMd.w(600).c(AppColors.red) : null,
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.md),
             Row(
               children: [
                 Flexible(
@@ -149,10 +130,7 @@ class TargetPosCard extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  '${(nav.progresSegmen * 100).round()}%',
-                  style: AppTypography.labelMd.copyWith(color: AppColors.ink, letterSpacing: 0),
-                ),
+                Text('${(nav.progresSegmen * 100).round()}%', style: AppTypography.bodySm.w(600).c(AppColors.ink)),
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
@@ -167,72 +145,56 @@ class TargetPosCard extends ConsumerWidget {
             const SizedBox(height: 8),
             ClipRRect(
               borderRadius: AppRadius.pill,
-              child: LinearProgressIndicator(value: nav.progresSegmen, minHeight: 10),
+              child: LinearProgressIndicator(value: nav.progresSegmen, minHeight: 6),
             ),
           ],
         ],
       );
     }
 
-    return DecoratedBox(
-      decoration: const BoxDecoration(borderRadius: AppRadius.card, boxShadow: AppColors.softShadow),
-      child: Material(
-        color: AppColors.white,
-        shape: const RoundedRectangleBorder(
-          borderRadius: AppRadius.card,
-          side: BorderSide(color: AppColors.border),
-        ),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: AppRadius.card,
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (jalur != null) ...[
-                  Row(
-                    children: [
-                      TrailBadge(kode: jalur.jalur.kode, label: jalur.jalur.nama, compact: true),
-                      const SizedBox(width: 8),
-                      Text(
-                        jalur.turun ? 'Turun' : 'Segmen Aktif',
-                        style: AppTypography.labelMd.copyWith(color: AppColors.orangeInk, letterSpacing: 0),
+    return Material(
+      color: AppColors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: AppRadius.card,
+        side: BorderSide(color: AppColors.border),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: AppRadius.card,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (jalur != null) ...[
+                Row(
+                  children: [
+                    Expanded(
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          TrailBadge(kode: jalur.jalur.kode, label: jalur.jalur.nama, compact: true),
+                          Text(
+                            jalur.turun ? 'Turun' : 'Segmen Aktif',
+                            style: AppTypography.bodySm.w(500).c(AppColors.telemetryGray),
+                          ),
+                        ],
                       ),
-                      const Spacer(),
-                      Text(
-                        'Detail Rute',
-                        style: AppTypography.labelMd.copyWith(color: AppColors.navy, letterSpacing: 0),
-                      ),
-                      const Icon(Symbols.chevron_right, size: 18, color: AppColors.navy),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                ],
-                isi,
+                    ),
+                    const SizedBox(width: 8),
+                    Text('Detail Rute', style: AppTypography.bodyMd.w(600).c(AppColors.navy)),
+                    const Icon(Symbols.chevron_right, size: 18, color: AppColors.navy),
+                  ],
+                ),
+                const SizedBox(height: 10),
               ],
-            ),
+              isi,
+            ],
           ),
         ),
       ),
     );
   }
-}
-
-class _Statistik extends StatelessWidget {
-  const _Statistik(this.ikon, this.warna, this.teks);
-
-  final IconData ikon;
-  final Color warna;
-  final String teks;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Icon(ikon, size: 18, color: warna),
-      const SizedBox(width: 6),
-      Text(teks, style: AppTypography.labelMd.copyWith(fontSize: 14, color: AppColors.ink, letterSpacing: 0)),
-    ],
-  );
 }

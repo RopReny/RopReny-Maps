@@ -7,8 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/buttons.dart';
-import '../../../core/widgets/cards.dart';
-import '../../../core/widgets/chips.dart';
+import '../../../core/widgets/daftar_grup.dart';
 import '../../../core/widgets/tab_app_bar.dart';
 import '../../../data/providers.dart';
 import '../../cuaca/cuaca_service.dart';
@@ -103,73 +102,52 @@ class PerlengkapanScreen extends ConsumerWidget {
               onTambah: () => showFormBarang(context, ref),
             )
           : ListView(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, 96),
+              padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.lg, AppSpacing.page, 112),
               children: [
-                AppCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              dikemas == daftar.length
-                                  ? 'Ransel siap!'
-                                  : '$dikemas dari ${daftar.length} sudah dikemas',
-                              style: AppTypography.headlineSm,
-                            ),
-                          ),
-                          if (pentingBelum > 0)
-                            StatusChip(label: '$pentingBelum penting belum', tone: ChipTone.danger)
-                          else
-                            const StatusChip(label: 'Penting lengkap', tone: ChipTone.success),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      ClipRRect(
-                        borderRadius: AppRadius.pill,
-                        child: LinearProgressIndicator(
-                          value: dikemas / daftar.length,
-                          minHeight: 8,
-                          color: dikemas == daftar.length ? AppColors.green : AppColors.orange,
-                          backgroundColor: AppColors.surfaceHigh,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        cuaca == null
-                            ? 'Buka tab Cuaca saat ada sinyal agar barang penting menyesuaikan suhu & hujan di puncak.'
-                            : 'Prakiraan 24 jam puncak ${gunung?.nama ?? ''}: min ${cuaca.suhuMin24.round()}°C, '
-                                  'peluang hujan ${cuaca.hujanMaks24}%.',
-                        style: AppTypography.bodySm,
-                      ),
-                    ],
+                Text(
+                  dikemas == daftar.length ? 'Ransel siap' : '$dikemas dari ${daftar.length} sudah dikemas',
+                  style: AppTypography.headlineSm.c(AppColors.ink),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  pentingBelum > 0 ? '$pentingBelum barang penting belum dikemas' : 'Barang penting lengkap',
+                  style: AppTypography.bodyMd.w(500).c(pentingBelum > 0 ? AppColors.orangeInk : AppColors.green),
+                ),
+                const SizedBox(height: AppSpacing.sm + 4),
+                ClipRRect(
+                  borderRadius: AppRadius.pill,
+                  child: LinearProgressIndicator(
+                    value: dikemas / daftar.length,
+                    minHeight: 6,
+                    color: dikemas == daftar.length ? AppColors.green : AppColors.navy,
+                    backgroundColor: AppColors.surfaceHigh,
                   ),
+                ),
+                CatatanGrup(
+                  cuaca == null
+                      ? 'Buka tab Cuaca saat ada sinyal agar barang penting menyesuaikan suhu & hujan di puncak.'
+                      : 'Prakiraan 24 jam puncak ${gunung?.nama ?? ''}: min ${cuaca.suhuMin24.round()}°C, '
+                            'peluang hujan ${cuaca.hujanMaks24}%.',
                 ),
                 for (final k in KategoriBarang.values)
                   if (daftar.any((b) => b.kategori == k)) ...[
-                    const SizedBox(height: AppSpacing.lg),
-                    Row(
+                    LabelSeksi(
+                      k.label,
+                      aksi: Text(
+                        '${daftar.where((b) => b.kategori == k && b.dikemas).length}/'
+                        '${daftar.where((b) => b.kategori == k).length}',
+                        style: AppTypography.bodyMd.c(AppColors.telemetryGray),
+                      ),
+                    ),
+                    GrupDaftar(
                       children: [
-                        Icon(k.ikon, color: AppColors.navy, size: 22),
-                        const SizedBox(width: 8),
-                        Expanded(child: Text(k.label, style: AppTypography.headlineSm)),
-                        Text(
-                          '${daftar.where((b) => b.kategori == k && b.dikemas).length}/'
-                          '${daftar.where((b) => b.kategori == k).length}',
-                          style: AppTypography.labelMd,
-                        ),
+                        for (final b in daftar.where((b) => b.kategori == k))
+                          _BarisBarang(key: ValueKey(b.id), barang: b, alasan: alasanPenting(b)),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    for (final b in daftar.where((b) => b.kategori == k))
-                      _BarisBarang(key: ValueKey(b.id), barang: b, alasan: alasanPenting(b)),
                   ],
-                const SizedBox(height: AppSpacing.md),
-                Text(
+                const CatatanGrup(
                   'Ketuk barang untuk menandai sudah dikemas. Tekan lama untuk mengubah, geser ke kiri untuk menghapus.',
-                  style: AppTypography.bodySm,
-                  textAlign: TextAlign.center,
                 ),
               ],
             ),
@@ -191,9 +169,11 @@ class _Kosong extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Symbols.backpack, size: 56, color: AppColors.navy),
-            const SizedBox(height: 12),
-            Text('Belum ada daftar bawaan', style: AppTypography.headlineSm, textAlign: TextAlign.center),
+            Text(
+              'Belum ada daftar bawaan',
+              style: AppTypography.headlineSm.c(AppColors.ink),
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 6),
             Text(
               'Catat barang yang kamu bawa beserta jumlahnya, lalu centang satu per satu saat mengemas ransel.',
@@ -201,13 +181,9 @@ class _Kosong extends StatelessWidget {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppSpacing.lg),
-            PrimaryButton(
-              label: 'Mulai dari Templat Pendakian',
-              leadingIcon: Symbols.auto_awesome,
-              onPressed: onTemplat,
-            ),
-            const SizedBox(height: 10),
-            SoftButton(label: 'Tambah Barang Sendiri', icon: Symbols.add, expand: true, onPressed: onTambah),
+            PrimaryButton(label: 'Mulai dari Templat Pendakian', onPressed: onTemplat),
+            const SizedBox(height: AppSpacing.sm),
+            SoftButton(label: 'Tambah Barang Sendiri', expand: true, onPressed: onTambah),
           ],
         ),
       ),
@@ -227,76 +203,68 @@ class _BarisBarang extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final n = ref.read(perlengkapanProvider.notifier);
     final b = barang;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Dismissible(
-        key: ValueKey('hapus-${b.id}'),
-        direction: DismissDirection.endToStart,
-        background: Container(
-          alignment: Alignment.centerRight,
-          padding: const EdgeInsets.only(right: 20),
-          decoration: BoxDecoration(color: AppColors.red, borderRadius: BorderRadius.circular(AppRadius.md)),
-          child: const Icon(Symbols.delete, color: AppColors.white),
-        ),
-        onDismissed: (_) {
-          final indeks = ref.read(perlengkapanProvider).indexWhere((x) => x.id == b.id);
-          n.hapus(b.id);
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              SnackBar(
-                content: Text('${b.nama} dihapus'),
-                action: SnackBarAction(label: 'Urungkan', onPressed: () => n.kembalikan(b, indeks)),
-              ),
-            );
-        },
-        child: Material(
-          color: b.dikemas ? AppColors.greenSoft : AppColors.card,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            onTap: () {
-              HapticFeedback.selectionClick();
-              n.toggleDikemas(b.id);
-            },
-            onLongPress: () => showFormBarang(context, ref, barang: b),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
-              child: Row(
-                children: [
-                  Icon(
-                    b.dikemas ? Symbols.check_box : Symbols.check_box_outline_blank,
-                    color: b.dikemas ? AppColors.green : AppColors.outline,
-                    fill: b.dikemas ? 1 : 0,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
+    return Dismissible(
+      key: ValueKey('hapus-${b.id}'),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 20),
+        color: AppColors.red,
+        child: const Icon(Symbols.delete, color: AppColors.white),
+      ),
+      onDismissed: (_) {
+        final indeks = ref.read(perlengkapanProvider).indexWhere((x) => x.id == b.id);
+        n.hapus(b.id);
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text('${b.nama} dihapus'),
+              action: SnackBarAction(label: 'Urungkan', onPressed: () => n.kembalikan(b, indeks)),
+            ),
+          );
+      },
+      child: Material(
+        color: AppColors.white,
+        child: InkWell(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            n.toggleDikemas(b.id);
+          },
+          onLongPress: () => showFormBarang(context, ref, barang: b),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpacing.md, 6, 4, 6),
+            child: Row(
+              children: [
+                Icon(
+                  b.dikemas ? Symbols.check_circle : Symbols.radio_button_unchecked,
+                  color: b.dikemas ? AppColors.green : AppColors.outlineVariant,
+                  fill: b.dikemas ? 1 : 0,
+                  size: 24,
+                  semanticLabel: b.dikemas ? 'Sudah dikemas' : 'Belum dikemas',
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        b.nama,
+                        style: AppTypography.bodyLg
+                            .w(500)
+                            .c(b.dikemas ? AppColors.telemetryGray : AppColors.ink)
+                            .copyWith(decoration: b.dikemas ? TextDecoration.lineThrough : null),
+                      ),
+                      if (alasan != null && !b.dikemas)
                         Text(
-                          b.nama,
-                          style: AppTypography.labelMd.copyWith(
-                            fontSize: 15,
-                            letterSpacing: 0,
-                            color: AppColors.ink,
-                            decoration: b.dikemas ? TextDecoration.lineThrough : null,
-                          ),
+                          alasan!,
+                          style: AppTypography.bodySm.w(500).c(alasan == 'Wajib' ? AppColors.red : AppColors.orangeInk),
                         ),
-                        if (alasan != null && !b.dikemas)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 3),
-                            child: StatusChip(
-                              label: alasan!,
-                              tone: alasan == 'Wajib' ? ChipTone.danger : ChipTone.warning,
-                            ),
-                          ),
-                      ],
-                    ),
+                    ],
                   ),
-                  _Stepper(jumlah: b.jumlah, satuan: b.satuan, onUbah: (j) => n.aturJumlah(b.id, j)),
-                ],
-              ),
+                ),
+                _Stepper(jumlah: b.jumlah, satuan: b.satuan, onUbah: (j) => n.aturJumlah(b.id, j)),
+              ],
             ),
           ),
         ),
@@ -320,9 +288,9 @@ class _Stepper extends StatelessWidget {
       onPressed: aksi,
       icon: Icon(ikon, size: 20),
       style: IconButton.styleFrom(
-        backgroundColor: AppColors.white,
-        minimumSize: const Size(40, 40),
-        fixedSize: const Size(40, 40),
+        foregroundColor: AppColors.inkVariant,
+        minimumSize: const Size(44, 44),
+        fixedSize: const Size(44, 44),
       ),
     );
     return Row(
@@ -334,14 +302,8 @@ class _Stepper extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                '$jumlah',
-                style: AppTypography.titleMd.copyWith(
-                  color: AppColors.ink,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-              Text(satuan, style: AppTypography.bodySm.copyWith(fontSize: 12), maxLines: 1),
+              Text('$jumlah', style: AppTypography.telemetrySm),
+              if (satuan.isNotEmpty) Text(satuan, style: AppTypography.bodySm.c(AppColors.telemetryGray), maxLines: 1),
             ],
           ),
         ),
@@ -409,7 +371,7 @@ class _FormBarangState extends ConsumerState<_FormBarang> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(ubah ? 'Ubah Barang' : 'Tambah Barang', style: AppTypography.headlineSm),
+            Text(ubah ? 'Ubah Barang' : 'Tambah Barang', style: AppTypography.headlineSm.c(AppColors.ink)),
             const SizedBox(height: AppSpacing.md),
             TextField(
               controller: _nama,
@@ -420,7 +382,7 @@ class _FormBarangState extends ConsumerState<_FormBarang> {
               onSubmitted: (_) => _simpan(),
             ),
             const SizedBox(height: AppSpacing.md),
-            Text('Jumlah', style: AppTypography.labelMd),
+            Text('Jumlah', style: AppTypography.bodyMd.w(600).c(AppColors.telemetryGray)),
             const SizedBox(height: 6),
             Row(
               children: [
@@ -437,7 +399,7 @@ class _FormBarangState extends ConsumerState<_FormBarang> {
               ],
             ),
             const SizedBox(height: AppSpacing.md),
-            Text('Kategori', style: AppTypography.labelMd),
+            Text('Kategori', style: AppTypography.bodyMd.w(600).c(AppColors.telemetryGray)),
             const SizedBox(height: 6),
             Wrap(
               spacing: 8,
@@ -445,7 +407,7 @@ class _FormBarangState extends ConsumerState<_FormBarang> {
               children: [
                 for (final k in KategoriBarang.values)
                   ChoiceChip(
-                    avatar: Icon(k.ikon, size: 18),
+                    showCheckmark: false,
                     label: Text(k.label),
                     selected: _kategori == k,
                     onSelected: (_) => setState(() => _kategori = k),
@@ -455,7 +417,6 @@ class _FormBarangState extends ConsumerState<_FormBarang> {
             const SizedBox(height: AppSpacing.lg),
             PrimaryButton(
               label: ubah ? 'Simpan Perubahan' : 'Tambahkan',
-              leadingIcon: Symbols.check,
               onPressed: _nama.text.trim().isEmpty ? null : _simpan,
             ),
           ],

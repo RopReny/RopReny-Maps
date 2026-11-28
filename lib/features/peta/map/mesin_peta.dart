@@ -12,6 +12,19 @@ const tokenMapbox = String.fromEnvironment('MAPBOX_ACCESS_TOKEN');
 
 bool get mapboxTersedia => tokenMapbox.isNotEmpty;
 
+/// Kotak kamera dari barat Sumatra sampai timur Papua, termasuk pulau terluar.
+mb.CameraBoundsOptions batasKameraIndonesia({bool tigaDimensi = false}) =>
+    mb.CameraBoundsOptions(
+      bounds: mb.CoordinateBounds(
+        southwest: mb.Point(coordinates: mb.Position(94.9, -11.1)),
+        northeast: mb.Point(coordinates: mb.Position(141.1, 6.2)),
+        infiniteBounds: false,
+      ),
+      minZoom: 4,
+      maxZoom: 18,
+      maxPitch: tigaDimensi ? 85 : 0,
+    );
+
 /// Perantara mesin peta: logika peta (jalur, pos, jejak, pendaki, kamera) ditulis sekali,
 /// terpisah dari SDK peta. Lapisan ditulis dalam format style-spec JSON.
 abstract class MesinPeta {

@@ -12,7 +12,7 @@ import '../../../data/jalur_pengguna.dart';
 import '../../../data/models/gunung.dart';
 import '../../../data/models/jalur.dart';
 import '../../peta/map/mesin_peta.dart';
-import '../../peta/map/peta_offline_service.dart';
+
 import '../../peta/widgets/peta_skematik.dart';
 
 /// Data yang digambar + aksi ketuk/tekan-lama dari peta.
@@ -84,20 +84,7 @@ class _GambarJalurMapState extends State<GambarJalurMap> {
       mb.LongTapInteraction.onMap((c) => widget.arg.onTahan(_titik(c))),
       interactionID: 'gambar-tahan',
     );
-    final p = widget.arg.gunung.pusat;
-    const r = radiusPaketDerajat + 0.1;
-    await m.setBounds(
-      mb.CameraBoundsOptions(
-        bounds: mb.CoordinateBounds(
-          southwest: mb.Point(coordinates: mb.Position(p.lon - r, p.lat - r)),
-          northeast: mb.Point(coordinates: mb.Position(p.lon + r, p.lat + r)),
-          infiniteBounds: false,
-        ),
-        minZoom: zoomMinPaket,
-        maxZoom: 18,
-        maxPitch: 0,
-      ),
-    );
+    await m.setBounds(batasKameraIndonesia());
   }
 
   Future<void> _gayaDimuat() async {

@@ -335,7 +335,7 @@ class _SimpanJalurSheetState extends ConsumerState<_SimpanJalurSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label.toUpperCase(), style: AppTypography.labelSm),
+          Text(label, style: AppTypography.bodySm.c(AppColors.telemetryGray)),
           const SizedBox(height: 2),
           Text(nilai, style: AppTypography.telemetrySm),
         ],
@@ -364,7 +364,7 @@ class _SimpanJalurSheetState extends ConsumerState<_SimpanJalurSheet> {
               ],
             ),
             const SizedBox(height: AppSpacing.md),
-            Text('TITIK PENTING (${d.pos.length})', style: AppTypography.labelSm),
+            Text('Titik penting (${d.pos.length})', style: AppTypography.bodyMd.w(600).c(AppColors.telemetryGray)),
             const SizedBox(height: 8),
             Wrap(
               spacing: 6,

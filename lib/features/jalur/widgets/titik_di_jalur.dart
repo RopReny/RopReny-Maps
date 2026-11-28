@@ -2,14 +2,13 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/geo/geo.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/format.dart';
-import '../../../core/widgets/chips.dart';
+import '../../../core/widgets/daftar_grup.dart';
 import '../../../data/db/database.dart';
 import '../../../data/jalur_pengguna.dart';
 import '../../../data/models/jalur.dart';
@@ -80,7 +79,7 @@ Future<void> jadikanPosJalur(WidgetRef ref, Jalur jalur, Waypoint w) async {
   await db.hapusWaypoint(w.id);
 }
 
-/// Baris titik tandaan di urutan pos tab Jalur: pin berwarna kategori + letaknya terhadap jalur.
+//// Baris titik tandaan di garis waktu pos tab Jalur: titik berwarna kategori + letaknya terhadap jalur.
 class BarisTitikSaya extends StatelessWidget {
   const BarisTitikSaya({
     super.key,
@@ -113,7 +112,7 @@ class BarisTitikSaya extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            width: 44,
+            width: 20,
             child: Stack(
               alignment: Alignment.topCenter,
               children: [
@@ -121,21 +120,17 @@ class BarisTitikSaya extends StatelessWidget {
                   Positioned(
                     top: 0,
                     bottom: 0,
-                    child: Container(
-                      width: 3,
-                      color: dilewati ? AppColors.green.withValues(alpha: 0.5) : AppColors.border,
-                    ),
+                    child: Container(width: 2, color: dilewati ? AppColors.green : AppColors.border),
                   ),
                 Container(
-                  width: 30,
-                  height: 30,
-                  margin: const EdgeInsets.only(top: 8),
+                  width: 12,
+                  height: 12,
+                  margin: const EdgeInsets.only(top: 5),
                   decoration: BoxDecoration(
                     color: g.warna,
                     shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.background, width: 3),
+                    border: Border.all(color: AppColors.white, width: 2),
                   ),
-                  child: Icon(g.ikon, color: AppColors.white, size: 15),
                 ),
               ],
             ),
@@ -143,42 +138,34 @@ class BarisTitikSaya extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-                decoration: BoxDecoration(
-                  color: g.warna.withValues(alpha: 0.06),
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                  border: Border.all(color: g.warna.withValues(alpha: 0.35)),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(child: Text(w.nama, style: AppTypography.titleMd.copyWith(fontSize: 15))),
-                              const SizedBox(width: 6),
-                              const StatusChip(label: 'Tandaanmu', tone: ChipTone.info, icon: Symbols.pin_drop),
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          Text('${KategoriTitik.dariNama(w.kategori).label} · $letak', style: AppTypography.bodySm),
-                          if (w.catatan.isNotEmpty)
-                            Text('"${w.catatan}"', style: AppTypography.bodySm.copyWith(fontStyle: FontStyle.italic)),
-                        ],
-                      ),
+              padding: const EdgeInsets.only(bottom: AppSpacing.md + 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(w.nama, style: AppTypography.bodyLg.w(500).c(AppColors.ink)),
+                            Text('Tandaanmu', style: AppTypography.bodySm.w(500).c(AppColors.navy)),
+                          ],
+                        ),
+                        Text('${KategoriTitik.dariNama(w.kategori).label} · $letak', style: AppTypography.bodyMd),
+                        if (w.catatan.isNotEmpty)
+                          Text('"${w.catatan}"', style: AppTypography.bodyMd.copyWith(fontStyle: FontStyle.italic)),
+                      ],
                     ),
-                    if (onJadikanPos != null)
-                      TextButton(
-                        onPressed: onJadikanPos,
-                        style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8)),
-                        child: const Text('Jadikan pos'),
-                      ),
-                  ],
-                ),
+                  ),
+                  if (onJadikanPos != null)
+                    TextButton(
+                      onPressed: onJadikanPos,
+                      style: TextButton.styleFrom(foregroundColor: AppColors.navy),
+                      child: const Text('Jadikan pos'),
+                    ),
+                ],
               ),
             ),
           ),
@@ -196,23 +183,11 @@ class TitikDiLuarJalur extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(AppRadius.md)),
-      child: Row(
-        children: [
-          const Icon(Symbols.wrong_location, color: AppColors.inkVariant, size: 20),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              '${titik.length} titik tandaanmu lebih dari ${maksTitikDariJalurM.round()} m dari jalur ini '
-              '(${titik.map((w) => w.nama).take(3).join(', ')}${titik.length > 3 ? ', …' : ''}). '
-              'Titik itu tetap tampil di peta.',
-              style: AppTypography.bodySm,
-            ),
-          ),
-        ],
-      ),
+    return Text(
+      '${titik.length} titik tandaanmu lebih dari ${maksTitikDariJalurM.round()} m dari jalur ini '
+      '(${titik.map((w) => w.nama).take(3).join(', ')}${titik.length > 3 ? ', …' : ''}). '
+      'Titik itu tetap tampil di peta.',
+      style: AppTypography.bodySm.copyWith(height: 1.45),
     );
   }
 }
@@ -228,31 +203,28 @@ class DaftarTitikTanpaJalur extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Titik yang kamu tandai (${titik.length})', style: AppTypography.headlineSm),
-        const SizedBox(height: 4),
-        Text(
-          'Belum terhubung jalur. Rekam jejak saat mendaki atau tambah jalur, lalu titik-titik ini '
-          'ikut tampil di urutan pos.',
-          style: AppTypography.bodySm,
+        LabelSeksi('Titik yang kamu tandai (${titik.length})', atas: 0),
+        GrupDaftar(
+          children: [
+            for (final w in titik)
+              BarisDaftar(
+                awal: Container(
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(color: gayaWaypoint(w.kategori).warna, shape: BoxShape.circle),
+                ),
+                judul: w.nama,
+                isi: [
+                  KategoriTitik.dariNama(w.kategori).label,
+                  if (w.elevasi != null) Fmt.mdpl(w.elevasi!.round()),
+                ].join(' · '),
+              ),
+          ],
         ),
-        const SizedBox(height: AppSpacing.sm),
-        for (final w in titik)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: CircleAvatar(
-              backgroundColor: gayaWaypoint(w.kategori).warna,
-              foregroundColor: AppColors.white,
-              child: Icon(gayaWaypoint(w.kategori).ikon, size: 18),
-            ),
-            title: Text(w.nama, style: AppTypography.titleMd.copyWith(fontSize: 15)),
-            subtitle: Text(
-              [
-                KategoriTitik.dariNama(w.kategori).label,
-                if (w.elevasi != null) Fmt.mdpl(w.elevasi!.round()),
-              ].join(' · '),
-              style: AppTypography.bodySm,
-            ),
-          ),
+        const CatatanGrup(
+          'Belum terhubung jalur. Rekam jejak saat mendaki atau tambah jalur, lalu titik-titik ini ikut tampil '
+          'di urutan pos.',
+        ),
       ],
     );
   }

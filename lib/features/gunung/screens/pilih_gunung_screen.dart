@@ -9,6 +9,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_bars.dart';
+import '../../../core/widgets/daftar_grup.dart';
 import '../../../data/models/gunung.dart';
 import '../../../data/providers.dart';
 import '../../jalur/rencana_state.dart';
@@ -36,14 +37,14 @@ class _PilihGunungScreenState extends ConsumerState<PilihGunungScreen> {
     super.dispose();
   }
 
-  /// Pulau awal: pulau gunung yang sedang direncanakan, lalu pulau gunung berjalur lengkap.
+  /// Pulau awal: pulau gunung yang sedang direncanakan, lalu pulau pertama di katalog.
   FilterGunung get _filter {
     if (_filterDipilih != null) return _filterDipilih!;
     final semua = ref.read(daftarGunungProvider);
     final rencana = ref.read(rencanaProvider);
     final awal =
         (rencana == null ? null : ref.read(gunungProvider(rencana.gunungId)))?.pulau ??
-        semua.where((g) => g.adaDataJalur).firstOrNull?.pulau ??
+        semua.firstOrNull?.pulau ??
         pulauTersedia(semua).first;
     return FilterGunung(pulau: awal);
   }
@@ -74,14 +75,9 @@ class _PilihGunungScreenState extends ConsumerState<PilihGunungScreen> {
       for (final g in semua)
         if ((mencari || g.pulau == f.pulau) && cocokKataKunci(g, _cari) && f.cocok(g)) g,
     ]);
-    final jalurLengkap = !mencari && f.urut == UrutGunung.rekomendasi
-        ? hasil.where((g) => g.adaDataJalur).toList()
-        : const <Gunung>[];
-    final sisanya = hasil.where((g) => !jalurLengkap.contains(g)).toList();
-
     // Hasil pencarian dikelompokkan per pulau; daftar pulau terpilih satu kelompok saja.
     final kelompok = <String, List<Gunung>>{};
-    for (final g in sisanya) {
+    for (final g in hasil) {
       kelompok.putIfAbsent(mencari ? g.pulau : f.pulau, () => []).add(g);
     }
     final urutanKelompok = [
@@ -97,7 +93,7 @@ class _PilihGunungScreenState extends ConsumerState<PilihGunungScreen> {
           children: [
             const LogoRopReny(tinggi: 20),
             const SizedBox(width: 8),
-            Text('RopReny Maps', style: AppTypography.headlineSm.copyWith(fontSize: 20)),
+            Text('RopReny Maps', style: AppTypography.headlineSm.copyWith(fontSize: 20, color: AppColors.ink)),
           ],
         ),
         actions: const [
@@ -117,12 +113,11 @@ class _PilihGunungScreenState extends ConsumerState<PilihGunungScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Mau mendaki ke mana?', style: AppTypography.headlineLg.copyWith(fontSize: 28)),
+                    Text('Mau mendaki ke mana?', style: AppTypography.headlineMd.c(AppColors.ink)),
                     const SizedBox(height: 4),
                     Text(
-                      '${semua.length} gunung di ${pulauTersedia(semua).length} pulau · '
-                      '${semua.where((g) => g.adaDataJalur).length} dengan jalur lengkap',
-                      style: AppTypography.bodyMd.copyWith(fontSize: 15),
+                      '${semua.length} gunung di ${pulauTersedia(semua).length} pulau',
+                      style: AppTypography.bodyMd.c(AppColors.telemetryGray),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     Row(
@@ -153,7 +148,7 @@ class _PilihGunungScreenState extends ConsumerState<PilihGunungScreen> {
                                   : '${hasil.length} gunung cocok di semua pulau')
                             : '${hasil.length} gunung cocok'
                                   '${f.urut == UrutGunung.rekomendasi ? '' : ' · urut ${f.urut.label.toLowerCase()}'}',
-                        style: AppTypography.labelMd.copyWith(color: AppColors.inkVariant, letterSpacing: 0),
+                        style: AppTypography.bodyMd.c(AppColors.telemetryGray),
                       ),
                     ],
                   ],
@@ -178,39 +173,22 @@ class _PilihGunungScreenState extends ConsumerState<PilihGunungScreen> {
                   ),
                 ),
               ),
-            if (jalurLengkap.isNotEmpty) ...[
-              const SliverToBoxAdapter(
-                child: _JudulBagian(
-                  ikon: Symbols.verified,
-                  judul: 'Jalur Lengkap',
-                  isi: 'Navigasi pos, peringatan keluar jalur & cuaca per zona',
-                ),
-              ),
-              SliverList.separated(
-                itemCount: jalurLengkap.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 12),
-                itemBuilder: (_, i) => Padding(
-                  padding: AppSpacing.pagePadding,
-                  child: KartuJalurLengkap(gunung: jalurLengkap[i], onTap: () => _buka(jalurLengkap[i])),
-                ),
-              ),
-            ],
             for (final p in urutanKelompok) ...[
               SliverToBoxAdapter(
                 child: Padding(
                   padding: AppSpacing.pagePadding,
                   child: JudulPulau(
-                    pulau: mencari ? p : (jalurLengkap.isEmpty ? 'Gunung di $p' : 'Gunung lain di $p'),
+                    pulau: mencari ? p : 'Gunung di $p',
                     jumlah: kelompok[p]!.length,
                   ),
                 ),
               ),
-              SliverList.separated(
-                itemCount: kelompok[p]!.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 8),
-                itemBuilder: (_, i) => Padding(
+              SliverToBoxAdapter(
+                child: Padding(
                   padding: AppSpacing.pagePadding,
-                  child: BarisGunung(gunung: kelompok[p]![i], onTap: () => _buka(kelompok[p]![i])),
+                  child: GrupDaftar(
+                    children: [for (final g in kelompok[p]!) BarisGunung(gunung: g, onTap: () => _buka(g))],
+                  ),
                 ),
               ),
             ],
@@ -218,10 +196,9 @@ class _PilihGunungScreenState extends ConsumerState<PilihGunungScreen> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.lg, AppSpacing.page, AppSpacing.xl),
                 child: Text(
-                  'Unduh paket peta selagi ada WiFi atau sinyal, sebelum keluar dari jangkauan seluler basecamp. '
-                  'Gunung tak ada di daftar? Ketik namanya untuk mencari di OpenStreetMap.\n'
-                  'Data gunung © kontributor OpenStreetMap.',
-                  style: AppTypography.bodySm.copyWith(height: 1.5),
+                  'Unduh peta selagi ada sinyal di basecamp. Gunung tidak ada di daftar? '
+                  'Ketik namanya untuk mencari di OpenStreetMap.\nData gunung © kontributor OpenStreetMap.',
+                  style: AppTypography.bodySm.copyWith(height: 1.5, color: AppColors.telemetryGray),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -246,10 +223,13 @@ class _TombolPulau extends StatelessWidget {
     return Tooltip(
       message: 'Filter',
       child: Material(
-        color: AppColors.navy,
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        color: AppColors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadius.button,
+          side: BorderSide(color: jumlahFilter > 0 ? AppColors.navy : AppColors.border),
+        ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          customBorder: const RoundedRectangleBorder(borderRadius: AppRadius.button),
           onTap: onTap,
           child: SizedBox(
             height: 56,
@@ -262,7 +242,7 @@ class _TombolPulau extends StatelessWidget {
                     isLabelVisible: jumlahFilter > 0,
                     label: Text('$jumlahFilter'),
                     backgroundColor: AppColors.orange,
-                    child: const Icon(Symbols.tune, color: AppColors.white, size: 20),
+                    child: const Icon(Symbols.tune, color: AppColors.navy, size: 20),
                   ),
                   const SizedBox(width: 8),
                   ConstrainedBox(
@@ -271,7 +251,7 @@ class _TombolPulau extends StatelessWidget {
                       pulau,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTypography.labelMd.copyWith(fontSize: 14, letterSpacing: 0, color: AppColors.white),
+                      style: AppTypography.bodyMd.w(600).c(AppColors.navy),
                     ),
                   ),
                 ],
@@ -300,8 +280,7 @@ class _KolomCari extends StatelessWidget {
       onSubmitted: (_) => onCari(),
       textInputAction: TextInputAction.search,
       decoration: InputDecoration(
-        hintText: 'Cari gunung...',
-        fillColor: AppColors.card,
+        hintText: 'Cari gunung',
         prefixIcon: const Icon(Symbols.search, color: AppColors.inkVariant),
         suffixIcon: ctrl.text.isEmpty
             ? null
@@ -310,36 +289,6 @@ class _KolomCari extends StatelessWidget {
                 icon: const Icon(Symbols.close, color: AppColors.inkVariant),
                 onPressed: onHapus,
               ),
-      ),
-    );
-  }
-}
-
-class _JudulBagian extends StatelessWidget {
-  const _JudulBagian({required this.ikon, required this.judul, required this.isi});
-
-  final IconData ikon;
-  final String judul;
-  final String isi;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.lg, AppSpacing.page, 10),
-      child: Row(
-        children: [
-          Icon(ikon, color: AppColors.navy, size: 22),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(judul, style: AppTypography.headlineSm),
-                Text(isi, style: AppTypography.bodySm),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -354,23 +303,16 @@ class _KartuCariOsm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: menonjol ? AppColors.orangeSoft.withValues(alpha: 0.6) : AppColors.card,
-      borderRadius: AppRadius.card,
-      child: ListTile(
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-        leading: const Icon(Symbols.travel_explore, color: AppColors.navy),
-        title: Text(
-          menonjol ? 'Cari "$kata" di seluruh Indonesia' : 'Gunung lain tidak ada di daftar?',
-          style: AppTypography.titleMd.copyWith(fontSize: 15),
+    return GrupDaftar(
+      children: [
+        BarisDaftar(
+          judul: menonjol ? 'Cari "$kata" di seluruh Indonesia' : 'Gunung lain tidak ada di daftar?',
+          isi: 'Cari di OpenStreetMap (perlu internet) lalu tambahkan peta dasarnya.',
+          warnaJudul: AppColors.navy,
+          panah: true,
+          onTap: onTap,
         ),
-        subtitle: Text(
-          'Cari di OpenStreetMap (perlu internet) lalu tambahkan peta dasarnya.',
-          style: AppTypography.bodySm,
-        ),
-        trailing: const Icon(Symbols.chevron_right),
-        onTap: onTap,
-      ),
+      ],
     );
   }
 }
@@ -385,9 +327,8 @@ class _PenyimpananPill extends ConsumerWidget {
     final total = ref.watch(totalPenyimpananMbProvider);
     return Tooltip(
       message: 'Penyimpanan peta offline: $terpakai MB dari ${total ~/ 1024} GB',
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: const BoxDecoration(color: AppColors.surfaceHigh, borderRadius: AppRadius.pill),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

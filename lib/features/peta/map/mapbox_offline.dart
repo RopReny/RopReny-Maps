@@ -33,7 +33,12 @@ Map<String, Object?> areaPaket(LatLon pusat) {
   };
 }
 
+/// Unduhan yang sedang berjalan (id region → penutup aliran) & yang sudah dibatalkan pengguna.
+final _berjalan = <String, void Function()>{};
+final _dibatalkan = <String>{};
+
 /// Unduh gaya peta [gaya] + tile area gunung ke region [idRegion]; progres 0–1 & byte terunduh.
+/// Bisa dihentikan dengan [batalkanUnduhMapbox]: aliran berakhir dengan [UnduhanDibatalkan].
 Stream<ProgresUnduh> unduhPaketMapbox({
   required String idRegion,
   required Gunung gunung,
@@ -43,6 +48,13 @@ Stream<ProgresUnduh> unduhPaketMapbox({
   List<String> tilesetTambahan = const [],
 }) {
   final ctrl = StreamController<ProgresUnduh>();
+  _dibatalkan.remove(idRegion);
+  _berjalan[idRegion] = () {
+    if (!ctrl.isClosed) {
+      ctrl.addError(const UnduhanDibatalkan());
+      unawaited(ctrl.close());
+    }
+  };
   Future<void> jalankan() async {
     try {
       // 1. Gaya peta (aturan tampilan, ikon, font) — kecil, dipakai bersama semua gunung.
@@ -74,7 +86,7 @@ Stream<ProgresUnduh> unduhPaketMapbox({
             ),
           ],
           metadata: {'gunungId': gunung.id, 'nama': gunung.nama},
-          acceptExpired: true,
+          acceptExpired: false,
           networkRestriction: mb.NetworkRestriction.NONE,
         ),
         (p) {
@@ -92,11 +104,39 @@ Stream<ProgresUnduh> unduhPaketMapbox({
         ctrl.addError(e);
         await ctrl.close();
       }
+    } finally {
+      _berjalan.remove(idRegion);
+      // SDK bisa tetap menyelesaikan unduhan di latar setelah dibatalkan: buang lagi hasilnya.
+      if (_dibatalkan.remove(idRegion)) {
+        try {
+          await hapusPaketMapbox(idRegion);
+        } catch (_) {}
+      }
     }
   }
 
   unawaited(jalankan());
   return ctrl.stream;
+}
+
+/// Unduhan dihentikan oleh pengguna.
+class UnduhanDibatalkan implements Exception {
+  const UnduhanDibatalkan();
+
+  @override
+  String toString() => 'Unduhan dibatalkan.';
+}
+
+/// Hentikan unduhan region [idRegion]: aliran progres langsung berakhir, data setengah jadi dihapus,
+/// dan bila SDK tetap menyelesaikannya di latar, hasilnya dihapus begitu selesai.
+Future<void> batalkanUnduhMapbox(String idRegion) async {
+  final tutup = _berjalan[idRegion];
+  if (tutup == null) return;
+  _dibatalkan.add(idRegion);
+  tutup();
+  try {
+    await hapusPaketMapbox(idRegion);
+  } catch (_) {}
 }
 
 /// Region tersimpan lengkap dengan awalan [awalan] → gunungId: ukuran (byte).
@@ -106,7 +146,7 @@ Future<Map<String, int>> daftarPaketMapbox(String awalan) async {
   final regions = await store.allTileRegions();
   return {
     for (final r in regions)
-      if (r.id.startsWith(awalan) && r.completedResourceCount >= r.requiredResourceCount)
+      if (r.id.startsWith(awalan) && r.requiredResourceCount > 0 && r.completedResourceCount >= r.requiredResourceCount)
         r.id.substring(awalan.length): r.completedResourceSize,
   };
 }
@@ -140,6 +180,9 @@ class MapboxStandarOffline implements PetaOfflineService {
 
   @override
   Future<void> hapus(String gunungId) => hapusPaketMapbox('$_awalan$gunungId');
+
+  @override
+  Future<void> batal(String gunungId) => batalkanUnduhMapbox('$_awalan$gunungId');
 
   /// Cache sementara dari penjelajahan online (paket tersimpan tidak ikut terhapus).
   @override

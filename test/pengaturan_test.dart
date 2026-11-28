@@ -49,8 +49,8 @@ void main() {
     expect(app.container.read(sharedPreferencesProvider).getInt('pengaturan.interval'), IntervalGps.presisi.index);
     expect(find.textContaining('Posisi diperbarui paling sering'), findsOneWidget);
     // Status sensor nyata (bukan teks tetap).
-    expect(find.textContaining('Kompas:'), findsOneWidget);
-    expect(find.textContaining('Ketinggian:'), findsOneWidget);
+    expect(find.text('Kompas'), findsOneWidget);
+    expect(find.text('Ketinggian'), findsOneWidget);
   });
 
   Future<AppUji> siapkanJalurGpx(WidgetTester tester) async {

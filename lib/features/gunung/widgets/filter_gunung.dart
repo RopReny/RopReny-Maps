@@ -93,11 +93,10 @@ class FilterGunung {
   };
 }
 
-/// Rekomendasi: jalur lengkap dulu, lalu yang siap offline, lalu abjad.
+/// Dahulukan paket tersimpan, lalu urutkan nama gunung.
 int urutanRekomendasi(Gunung a, Gunung b) {
-  int skor(Gunung g) => (g.adaDataJalur ? 0 : 2) + (g.siapOffline ? 0 : 1);
-  final s = skor(a).compareTo(skor(b));
-  return s != 0 ? s : _tanpaAwalan(a.nama).compareTo(_tanpaAwalan(b.nama));
+  if (a.siapOffline != b.siapOffline) return a.siapOffline ? -1 : 1;
+  return _tanpaAwalan(a.nama).compareTo(_tanpaAwalan(b.nama));
 }
 
 /// "Gunung Rinjani" → "rinjani" agar pencarian & urutan tidak terganggu awalan.
@@ -134,6 +133,7 @@ Future<HasilFilterGunung?> showFilterGunungSheet(BuildContext context, FilterGun
     useRootNavigator: true,
     showDragHandle: true,
     isScrollControlled: true,
+    backgroundColor: AppColors.background,
     builder: (_) => FractionallySizedBox(heightFactor: 0.9, child: _FilterSheet(awal: awal)),
   );
 }
@@ -162,7 +162,7 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
             padding: const EdgeInsets.fromLTRB(AppSpacing.page, 0, 8, 0),
             child: Row(
               children: [
-                Expanded(child: Text('Filter Gunung', style: AppTypography.headlineSm)),
+                Expanded(child: Text('Filter', style: AppTypography.headlineSm.c(AppColors.ink))),
                 TextButton(
                   onPressed: () => _atur(FilterGunung(pulau: _f.pulau)),
                   child: const Text('Atur ulang'),
@@ -228,7 +228,6 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
             padding: const EdgeInsets.fromLTRB(AppSpacing.page, 12, AppSpacing.page, AppSpacing.md),
             child: PrimaryButton(
               label: 'Terapkan Filter',
-              leadingIcon: Symbols.check,
               onPressed: () => Navigator.pop(context, (filter: _f, bukaGunungId: null)),
             ),
           ),
@@ -250,8 +249,8 @@ class _LabelGrup extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(teks.toUpperCase(), style: AppTypography.labelSm),
-        if (keterangan != null) Text(keterangan!, style: AppTypography.bodySm),
+        Text(teks, style: AppTypography.bodyMd.w(600).c(AppColors.telemetryGray)),
+        if (keterangan != null) Text(keterangan!, style: AppTypography.bodySm.c(AppColors.telemetryGray)),
       ],
     ),
   );
@@ -303,7 +302,7 @@ class _BarisPilihan extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(child: Text(label, style: AppTypography.bodyLg.c(AppColors.ink).w(dipilih ? 600 : 400))),
-                if (dipilih) const Icon(Symbols.check, color: AppColors.orange, weight: 700),
+                if (dipilih) const Icon(Symbols.check, color: AppColors.navy, size: 22, weight: 600),
               ],
             ),
           ),
@@ -347,11 +346,11 @@ class _BarisPulau extends StatelessWidget {
                   children: [
                     Icon(
                       dipilih ? Symbols.radio_button_checked : Symbols.radio_button_unchecked,
-                      color: dipilih ? AppColors.orange : AppColors.inkVariant,
+                      color: dipilih ? AppColors.navy : AppColors.outline,
                     ),
                     const SizedBox(width: 12),
-                    Expanded(child: Text(pulau, style: AppTypography.titleMd.w(dipilih ? 700 : 500))),
-                    Text('${gunung.length} gunung', style: AppTypography.bodySm),
+                    Expanded(child: Text(pulau, style: AppTypography.bodyLg.c(AppColors.ink).w(dipilih ? 600 : 400))),
+                    Text('${gunung.length} gunung', style: AppTypography.bodyMd.c(AppColors.telemetryGray)),
                     const SizedBox(width: 4),
                     Icon(dipilih ? Symbols.expand_less : Symbols.expand_more, color: AppColors.inkVariant, size: 20),
                   ],
@@ -391,13 +390,11 @@ class _PilGunung extends StatelessWidget {
     final lengkap = gunung.adaDataJalur;
     return Semantics(
       button: true,
-      label: lengkap ? '${gunung.nama}, jalur lengkap' : gunung.nama,
+      label: lengkap ? '${gunung.nama}, ${gunung.jumlahJalur} jalur' : gunung.nama,
       excludeSemantics: true,
       child: Material(
-        color: lengkap ? AppColors.green.withValues(alpha: 0.1) : AppColors.card,
-        shape: StadiumBorder(
-          side: BorderSide(color: lengkap ? AppColors.green.withValues(alpha: 0.5) : AppColors.border),
-        ),
+        color: AppColors.white,
+        shape: const StadiumBorder(side: BorderSide(color: AppColors.border)),
         child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: onTap,
@@ -409,11 +406,12 @@ class _PilGunung extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (lengkap) ...[
-                    const Icon(Symbols.route, size: 16, color: AppColors.green),
-                    const SizedBox(width: 4),
-                  ] else if (gunung.siapOffline) ...[
-                    const Icon(Symbols.offline_pin, size: 16, color: AppColors.navy, fill: 1),
-                    const SizedBox(width: 4),
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: const BoxDecoration(color: AppColors.green, shape: BoxShape.circle),
+                    ),
+                    const SizedBox(width: 6),
                   ],
                   Text(gunung.nama, style: AppTypography.bodyMd.c(AppColors.ink).w(500)),
                 ],
@@ -472,7 +470,7 @@ class _CariOsmState extends ConsumerState<_CariOsm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Hasil OpenStreetMap: "${widget.kata}"', style: AppTypography.headlineSm),
+          Text('Hasil OpenStreetMap: "${widget.kata}"', style: AppTypography.headlineSm.c(AppColors.ink)),
           const SizedBox(height: 4),
           Text(
             'Gunung di luar katalog hanya mendapat peta dasar (bisa diunduh offline) — belum ada data jalur, '
@@ -520,8 +518,7 @@ class _CariOsmState extends ConsumerState<_CariOsm> {
                     final ada = sudahAda.contains('osm-${h.osmId}');
                     return ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Symbols.landscape, color: AppColors.navy),
-                      title: Text(h.nama, style: AppTypography.titleMd),
+                      title: Text(h.nama, style: AppTypography.bodyLg.w(600).c(AppColors.ink)),
                       subtitle: Text(
                         [
                           if (h.ketinggian != null) Fmt.mdpl(h.ketinggian!),
@@ -532,7 +529,8 @@ class _CariOsmState extends ConsumerState<_CariOsm> {
                       ),
                       trailing: _menambah == h.osmId
                           ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.5))
-                          : FilledButton.tonal(
+                          : OutlinedButton(
+                              style: OutlinedButton.styleFrom(minimumSize: const Size(88, 44)),
                               onPressed: ada || _menambah != null ? null : () => _tambah(h),
                               child: Text(ada ? 'Sudah ada' : 'Tambah'),
                             ),

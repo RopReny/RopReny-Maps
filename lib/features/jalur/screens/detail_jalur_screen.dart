@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_symbols_icons/symbols.dart';
+
 
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -11,8 +11,8 @@ import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_bars.dart';
 import '../../../core/widgets/bottom_action_bar.dart';
 import '../../../core/widgets/buttons.dart';
-import '../../../core/widgets/cards.dart';
 import '../../../core/widgets/chips.dart';
+import '../../../core/widgets/daftar_grup.dart';
 import '../../../core/widgets/elevation_chart.dart';
 import '../../../data/jalur_pengguna.dart';
 import '../../../data/models/jalur.dart';
@@ -30,7 +30,7 @@ Future<void> _hapus(BuildContext context, WidgetRef ref, Jalur jalur) async {
   if (await hapusJalurBuatan(context, ref, jalur) && context.mounted) context.pop();
 }
 
-/// Layar 06 — Detail Jalur.
+//// Layar 06 — Detail Jalur.
 class DetailJalurScreen extends ConsumerWidget {
   const DetailJalurScreen({super.key, required this.gunungId, required this.jalurId});
 
@@ -48,150 +48,104 @@ class DetailJalurScreen extends ConsumerWidget {
       );
     }
     final warna = AppColors.trail(jalur.kode);
+    final buatan = jalurBuatanPengguna(jalur.id);
 
     return Scaffold(
-      backgroundColor: AppColors.white,
       appBar: DetailAppBar(
-        title: 'Detail Jalur',
+        title: '',
         onShare: () => bagikanTeks(teksJalur(gunung, jalur), judul: jalur.namaLengkap),
       ),
       body: TarikSegarkan(
         onRefresh: () => segarkanData(ref, gunungId: gunungId),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, AppSpacing.lg),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.lg, AppSpacing.page, AppSpacing.xl),
           children: [
             Row(
               children: [
-                TrailBadge(kode: jalur.kode),
-                const Spacer(),
-                if (jalurBuatanPengguna(jalur.id))
-                  const StatusChip(label: 'Buatan Saya', tone: ChipTone.info, icon: Symbols.person_edit)
-                else
-                  const StatusChip(label: 'Jalur Resmi', tone: ChipTone.success, icon: Symbols.verified),
+                TrailDot(kode: jalur.kode, size: 26),
+                const SizedBox(width: 10),
+                Expanded(child: Text(jalur.namaLengkap, style: AppTypography.headlineMd.c(AppColors.ink))),
               ],
             ),
-            const SizedBox(height: 12),
-            Text('Detail Jalur ${jalur.nama}', style: AppTypography.headlineMd),
-            const SizedBox(height: 4),
-            Text('Profil jalur, sumber air, dan urutan pos menuju puncak.', style: AppTypography.bodyMd),
-            const SizedBox(height: AppSpacing.md),
-            TwoColumnGrid(
-              children: [
-                MetricTile(
-                  large: true,
-                  icon: Symbols.straighten,
-                  label: 'Jarak',
-                  value: Fmt.desimal(jalur.jarakKm),
-                  unit: 'km',
-                  caption: 'PP ${Fmt.km(jalur.jarakKm * 2)}',
-                  color: AppColors.card,
-                ),
-                MetricTile(
-                  large: true,
-                  icon: Symbols.trending_up,
-                  label: 'Elevasi Naik',
-                  value: '+${Fmt.ribuan(jalur.elevasiNaik)}',
-                  unit: 'm',
-                  caption: 'Total pendakian',
-                  color: AppColors.card,
-                ),
-                MetricTile(
-                  large: true,
-                  icon: Symbols.schedule,
-                  label: 'Estimasi Waktu',
-                  value: jalur.waktu,
-                  unit: 'Jam',
-                  caption: jalur.ritme,
-                  color: AppColors.card,
-                ),
-                _SumberAirTile(jumlah: jalur.jumlahSumberAir),
-              ],
+            const SizedBox(height: 6),
+            Text(
+              buatan ? 'Buatan Saya' : 'Jalur resmi',
+              style: AppTypography.bodyMd.w(600).c(buatan ? AppColors.navy : AppColors.green),
             ),
-            const SizedBox(height: AppSpacing.md),
-            _ZonaCard(nama: gunung.nama),
-            const SizedBox(height: AppSpacing.md),
-            _ProfilElevasiCard(jalur: jalur, warna: warna),
+            Text('${gunung.nama} · Basecamp ${jalur.basecamp.nama}', style: AppTypography.bodyMd),
             const SizedBox(height: AppSpacing.lg),
-            Row(
+            GrupDaftar(
               children: [
-                Expanded(child: Text('Rangkaian Pos Pendakian', style: AppTypography.headlineSm)),
-                Text(
-                  '${jalur.pos.length} Pos Pemeriksaan',
-                  style: AppTypography.labelMd.copyWith(color: AppColors.navy, letterSpacing: 0),
+                DeretAngka(
+                  item: [
+                    ('Jarak', Fmt.desimal(jalur.jarakKm), 'km'),
+                    ('Naik', '+${Fmt.ribuan(jalur.elevasiNaik)}', 'm'),
+                    ('Waktu naik', jalur.waktu, 'jam'),
+                  ],
+                ),
+                DeretAngka(
+                  item: [
+                    ('Pulang-pergi', Fmt.desimal(jalur.jarakKm * 2), 'km'),
+                    ('Sumber air', '${jalur.jumlahSumberAir}', 'titik'),
+                    ('Ritme', jalur.ritme.replaceFirst('Ritme ', ''), null),
+                  ],
                 ),
               ],
             ),
-            const SizedBox(height: AppSpacing.md),
-            PosTimeline(pos: jalur.pos),
-            const SizedBox(height: AppSpacing.sm),
-            AppCard(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: const BoxDecoration(color: AppColors.orangeSoft, shape: BoxShape.circle),
-                    child: const Icon(Symbols.info, color: AppColors.orangeInk, size: 20),
+            const LabelSeksi('Profil elevasi'),
+            _ProfilElevasi(jalur: jalur, warna: warna),
+            LabelSeksi(
+              'Pos pendakian',
+              aksi: Text('${jalur.pos.length} pos', style: AppTypography.bodyMd.c(AppColors.telemetryGray)),
+            ),
+            GrupDaftar(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 0),
+                  child: PosTimeline(pos: jalur.pos),
+                ),
+              ],
+            ),
+            const CatatanGrup('Suhu di puncak bisa turun drastis saat dini hari. Siapkan jaket tahan angin.'),
+            const LabelSeksi('Lainnya'),
+            GrupDaftar(
+              children: [
+                if (jalur.pos.firstOrNull?.lokasi != null)
+                  BarisDaftar(
+                    judul: 'Rute jalan ke basecamp',
+                    isi: jalur.basecamp.nama,
+                    panah: true,
+                    onTap: () => bukaRuteBasecamp(context, ref, jalur.pos.first.lokasi!),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('PERINGATAN SUHU', style: AppTypography.labelSm.c(AppColors.ink)),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Suhu di area puncak dapat turun hingga 8°C saat dini hari. Siapkan jaket windproof.',
-                          style: AppTypography.bodyMd,
-                        ),
-                      ],
-                    ),
+                if (buatan) ...[
+                  BarisDaftar(
+                    judul: 'Perbarui jalur',
+                    isi: 'Bila jalur di lapangan berubah',
+                    panah: true,
+                    onTap: () async {
+                      final ok = await perbaruiJalur(context, ref, gunung: gunung, jalurId: jalur.id);
+                      if (ok && context.mounted) {
+                        ScaffoldMessenger.of(
+                          context,
+                        ).showSnackBar(SnackBar(content: Text('${jalur.namaLengkap} diperbarui.')));
+                      }
+                    },
+                  ),
+                  BarisDaftar(
+                    judul: 'Kelola Titik Penting (${jalur.pos.length})',
+                    panah: true,
+                    onTap: () => context.push(Routes.kelolaTitik(gunungId, jalur.id)),
+                  ),
+                  BarisDaftar(
+                    judul: 'Hapus Jalur Ini',
+                    warnaJudul: AppColors.red,
+                    onTap: () => _hapus(context, ref, jalur),
                   ),
                 ],
-              ),
+              ],
             ),
-            if (jalur.pos.firstOrNull?.lokasi != null) ...[
-              const SizedBox(height: AppSpacing.md),
-              SoftButton(
-                label: 'Rute Jalan ke Basecamp ${jalur.basecamp.nama}',
-                icon: Symbols.directions_car,
-                expand: true,
-                onPressed: () => bukaRuteBasecamp(context, ref, jalur.pos.first.lokasi!),
-              ),
-            ],
-            if (jalurBuatanPengguna(jalur.id)) ...[
-              const SizedBox(height: AppSpacing.md),
-              Text('Sumber: ${jalur.sumber}', style: AppTypography.bodySm),
-              const SizedBox(height: 10),
-              OutlineRowButton(
-                label: 'Perbarui Jalur (jalur di lapangan berubah)',
-                icon: Symbols.sync,
-                onPressed: () async {
-                  final ok = await perbaruiJalur(context, ref, gunung: gunung, jalurId: jalur.id);
-                  if (ok && context.mounted) {
-                    ScaffoldMessenger.of(
-                      context,
-                    ).showSnackBar(SnackBar(content: Text('${jalur.namaLengkap} diperbarui.')));
-                  }
-                },
-              ),
-              const SizedBox(height: 10),
-              OutlineRowButton(
-                label: 'Kelola Titik Penting (${jalur.pos.length})',
-                icon: Symbols.add_location_alt,
-                iconColor: AppColors.orange,
-                onPressed: () => context.push(Routes.kelolaTitik(gunungId, jalur.id)),
-              ),
-              const SizedBox(height: 10),
-              OutlineRowButton(
-                label: 'Hapus Jalur Ini',
-                icon: Symbols.delete,
-                iconColor: AppColors.red,
-                onPressed: () => _hapus(context, ref, jalur),
-              ),
-            ],
+            if (buatan) CatatanGrup('Sumber: ${jalur.sumber}'),
           ],
         ),
       ),
@@ -199,8 +153,6 @@ class DetailJalurScreen extends ConsumerWidget {
         footnote: 'Jalur ini dipakai untuk navigasi pos & peringatan di peta',
         child: PrimaryButton(
           label: 'Pilih Jalur Ini',
-          leadingIcon: Symbols.navigation,
-          trailingIcon: Symbols.arrow_forward,
           onPressed: () {
             ref
                 .read(rencanaProvider.notifier)
@@ -223,114 +175,8 @@ class DetailJalurScreen extends ConsumerWidget {
   }
 }
 
-class _SumberAirTile extends StatelessWidget {
-  const _SumberAirTile({required this.jumlah});
-
-  final int jumlah;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(child: Text('SUMBER AIR', style: AppTypography.labelSm)),
-              const Icon(Symbols.water_drop, size: 18, color: AppColors.orange),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(text: '$jumlah', style: AppTypography.telemetryLg.c(AppColors.orange)),
-                TextSpan(text: ' Titik Aktif', style: AppTypography.bodySm.c(AppColors.telemetryGray)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text('Tersedia sepanjang musim', style: AppTypography.bodySm.c(AppColors.green)),
-        ],
-      ),
-    );
-  }
-}
-
-class _ZonaCard extends StatelessWidget {
-  const _ZonaCard({required this.nama});
-
-  final String nama;
-
-  @override
-  Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: AppRadius.card,
-      child: SizedBox(
-        height: 140,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Image.asset('assets/images/hutan_konservasi.jpg', fit: BoxFit.cover),
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0x000A1A2E), Color(0xD90A1A2E)],
-                ),
-              ),
-            ),
-            Positioned(
-              left: 14,
-              bottom: 14,
-              right: 90,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'ZONA HUTAN KONSERVASI',
-                    style: AppTypography.labelSm.c(AppColors.white.withValues(alpha: 0.85)),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(nama, style: AppTypography.headlineSm.c(AppColors.white)),
-                ],
-              ),
-            ),
-            Positioned(
-              right: 14,
-              bottom: 14,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: AppColors.white.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(AppRadius.base),
-                  border: Border.all(color: AppColors.white.withValues(alpha: 0.4)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Symbols.thermostat, size: 16, color: AppColors.white),
-                    const SizedBox(width: 4),
-                    Text('14°C', style: AppTypography.labelMd.c(AppColors.white)),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ProfilElevasiCard extends StatelessWidget {
-  const _ProfilElevasiCard({required this.jalur, required this.warna});
+class _ProfilElevasi extends StatelessWidget {
+  const _ProfilElevasi({required this.jalur, required this.warna});
 
   final Jalur jalur;
   final Color warna;
@@ -345,7 +191,7 @@ class _ProfilElevasiCard extends StatelessWidget {
     final markers = <ElevationMarker>[ElevationMarker(0, warna)];
     for (final (i, t) in jalur.profil.indexed) {
       final pos = jalur.pos.where((p) => p.jarakKm == t.km).firstOrNull;
-      if (pos?.jenis == JenisPos.sumberAir) markers.add(ElevationMarker(i, AppColors.orange));
+      if (pos?.jenis == JenisPos.sumberAir) markers.add(ElevationMarker(i, AppColors.water));
       if (pos?.jenis == JenisPos.persimpangan || pos?.jenis == JenisPos.titikTemu) {
         markers.add(ElevationMarker(i, warna));
       }
@@ -353,62 +199,58 @@ class _ProfilElevasiCard extends StatelessWidget {
     markers.add(ElevationMarker(jalur.profil.length - 1, AppColors.red, radius: 5.5));
 
     final mid = ((awal + akhir) / 2 / 50).round() * 50.0;
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    final kecil = AppTypography.bodySm.c(AppColors.telemetryGray);
+    return GrupDaftar(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              Row(
+                children: [
+                  Expanded(child: Text('${Fmt.mdpl(awal)} → ${Fmt.mdpl(akhir)}', style: kecil)),
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: const BoxDecoration(color: AppColors.water, shape: BoxShape.circle),
+                  ),
+                  const SizedBox(width: 6),
+                  Text('Sumber air', style: kecil),
+                ],
+              ),
+              const SizedBox(height: 12),
+              ElevationChart(
+                height: 150,
+                yTicks: [akhir.toDouble(), mid, awal.toDouble()],
+                minY: awal - 60,
+                maxY: akhir + 40,
+                series: [
+                  ElevationSeries(
+                    points: [for (final t in jalur.profil) (t.km, t.elevasi.toDouble())],
+                    color: warna,
+                    fill: true,
+                    markers: markers,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.only(left: 44),
+                child: Row(
                   children: [
-                    Text('Profil Elevasi', style: AppTypography.headlineSm),
-                    Text('${Fmt.mdpl(awal)} → ${Fmt.mdpl(akhir)}', style: AppTypography.bodySm),
+                    Text('Basecamp', style: kecil),
+                    const Spacer(),
+                    Text(Fmt.km(tengah.km), style: kecil),
+                    const Spacer(),
+                    Text('Puncak · ${Fmt.km(jalur.jarakKm)}', style: kecil),
                   ],
                 ),
               ),
-              Container(
-                width: 8,
-                height: 8,
-                margin: const EdgeInsets.only(top: 6),
-                decoration: const BoxDecoration(color: AppColors.orange, shape: BoxShape.circle),
-              ),
-              const SizedBox(width: 6),
-              Text('Sumber Air', style: AppTypography.bodySm),
             ],
           ),
-          const SizedBox(height: 12),
-          ElevationChart(
-            height: 150,
-            yTicks: [akhir.toDouble(), mid, awal.toDouble()],
-            minY: awal - 60,
-            maxY: akhir + 40,
-            series: [
-              ElevationSeries(
-                points: [for (final t in jalur.profil) (t.km, t.elevasi.toDouble())],
-                color: warna,
-                fill: true,
-                markers: markers,
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Padding(
-            padding: const EdgeInsets.only(left: 44),
-            child: Row(
-              children: [
-                Text('Basecamp (0 km)', style: AppTypography.bodySm.copyWith(fontSize: 12)),
-                const Spacer(),
-                Text(Fmt.km(tengah.km), style: AppTypography.bodySm.copyWith(fontSize: 12)),
-                const Spacer(),
-                Text('Puncak (${Fmt.km(jalur.jarakKm)})', style: AppTypography.bodySm.copyWith(fontSize: 12)),
-              ],
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

@@ -68,10 +68,13 @@ void main() {
   });
 
   testWidgets('Alur 2: 04 → 05 → 06/07/08 → 09', (tester) async {
-    final app = await pumpApp(tester, jalurDipilih: false);
+    final app = await pumpApp(tester, jalurDipilih: false, paketAwal: []);
     expect(find.byType(PilihGunungScreen), findsOneWidget);
 
     await tapSetelahScroll(tester, find.text('Gunung Bawakaraeng'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DetailGunungScreen), findsNothing);
+    await tester.tap(find.textContaining('Unduh gunung ('));
     await tester.pumpAndSettle();
     expect(find.byType(DetailGunungScreen), findsOneWidget);
 
@@ -87,14 +90,14 @@ void main() {
     app.router.go(Routes.bandingkanJalur('bawakaraeng'));
     await tester.pumpAndSettle();
     expect(find.byType(BandingkanJalurScreen), findsOneWidget);
-    await tester.tap(find.text('Pilih B'));
+    await tapSetelahScroll(tester, find.text('Pilih B'));
     await tester.pumpAndSettle();
-    expect(find.text('Detail Jalur Tassoso'), findsOneWidget);
+    expect(find.text('Jalur Tassoso'), findsOneWidget);
 
     app.router.go(Routes.rencanaPendakian('bawakaraeng'));
     await tester.pumpAndSettle();
     expect(find.byType(RencanaPendakianScreen), findsOneWidget);
-    expect(find.text('Perhatian: Finish di Basecamp Berbeda!'), findsOneWidget);
+    expect(find.text('Turun di basecamp berbeda'), findsOneWidget);
 
     await tester.tap(find.text('Simpan & Mulai Navigasi'));
     await tester.pumpAndSettle();
@@ -198,8 +201,8 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
     expect(app.container.read(rekamanProvider).jarakM, greaterThan(200));
 
-    await tester.ensureVisible(find.text('MEREKAM JALUR'));
-    await tester.longPress(find.text('MEREKAM JALUR'));
+    await tester.ensureVisible(find.text('Merekam jalur'));
+    await tester.longPress(find.text('Merekam jalur'));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
     await tester.pumpAndSettle();
     expect(find.byType(RingkasanScreen), findsOneWidget);
@@ -210,12 +213,13 @@ void main() {
     expect(find.byType(SayaScreen), findsOneWidget);
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
     await tester.pumpAndSettle();
-    expect(find.text('1 Pendakian'), findsOneWidget);
+    expect(find.text('Pendaki pemula · 1 pendakian'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Pengaturan'));
+    await tapSetelahScroll(tester, find.text('Pengaturan'));
     await tester.pumpAndSettle();
     expect(find.byType(PengaturanScreen), findsOneWidget);
-    await tester.tap(find.text('Simpan Pengaturan'));
+    // Pengaturan tersimpan otomatis; kembali lewat tombol di app bar.
+    await tester.tap(find.byTooltip('Kembali'));
     await tester.pumpAndSettle();
     expect(find.byType(SayaScreen), findsOneWidget);
   });
@@ -322,7 +326,7 @@ void main() {
     }
     await tester.pumpAndSettle();
     expect(find.byType(PetaPeringatanScreen), findsOneWidget);
-    expect(find.text('KELUAR JALUR'), findsOneWidget);
+    expect(find.text('Keluar jalur'), findsOneWidget);
     expect(app.container.read(rekamanProvider).jumlahPeringatan, 1);
   });
 
@@ -375,7 +379,7 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pumpAndSettle();
     expect(find.textContaining('TRANSMISI'), findsNothing);
-    expect(find.text('KOORDINAT SIAP DIBAGIKAN'), findsOneWidget);
+    expect(find.text('Koordinat siap dibagikan'), findsOneWidget);
   });
 
   testWidgets('Tanpa jalur dipilih: peta & tab Jalur meminta memilih jalur, rekam diblokir', (tester) async {
@@ -394,8 +398,8 @@ void main() {
   testWidgets('Detail Gunung: wajib memilih jalur dulu, baru tombol Gunakan aktif', (tester) async {
     final app = await pumpApp(tester, lokasi: Routes.detailGunung('bawakaraeng'), jalurDipilih: false);
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('LANGKAH WAJIB'), 300, scrollable: find.byType(Scrollable).first);
-    expect(find.text('LANGKAH WAJIB'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Pilih jalur'), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Pilih jalur'), findsOneWidget);
     final belum = find.ancestor(of: find.text('Pilih jalur di atas dulu'), matching: find.byType(FilledButton));
     expect(tester.widget<FilledButton>(belum).onPressed, isNull);
 

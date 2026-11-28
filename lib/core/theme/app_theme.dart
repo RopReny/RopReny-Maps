@@ -51,7 +51,7 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: AppColors.background,
       fontFamily: AppTypography.body,
       textTheme: textTheme,
-      splashFactory: InkSparkle.splashFactory,
+      splashFactory: InkRipple.splashFactory,
       pageTransitionsTheme: temaTransisiHalus,
       materialTapTargetSize: MaterialTapTargetSize.padded,
       visualDensity: VisualDensity.standard,
@@ -71,7 +71,7 @@ abstract final class AppTheme {
           foregroundColor: AppColors.white,
           minimumSize: minButton,
           shape: buttonShape,
-          textStyle: AppTypography.headlineSm,
+          textStyle: AppTypography.bodyLg.w(600),
           elevation: 0,
         ).copyWith(overlayColor: const WidgetStatePropertyAll(AppColors.navyPressed)),
       ),
@@ -106,7 +106,7 @@ abstract final class AppTheme {
         style: IconButton.styleFrom(foregroundColor: AppColors.navy, minimumSize: const Size(48, 48)),
       ),
       cardTheme: const CardThemeData(
-        color: AppColors.card,
+        color: AppColors.white,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
@@ -115,12 +115,12 @@ abstract final class AppTheme {
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: AppColors.surfaceHigh,
+        backgroundColor: AppColors.white,
         selectedColor: AppColors.navy,
-        labelStyle: AppTypography.labelMd.copyWith(fontSize: 14),
-        secondaryLabelStyle: AppTypography.labelMd.copyWith(fontSize: 14, color: AppColors.white),
+        labelStyle: AppTypography.bodyMd.w(500).c(AppColors.ink),
+        secondaryLabelStyle: AppTypography.bodyMd.w(500).c(AppColors.white),
         checkmarkColor: AppColors.white,
-        side: BorderSide.none,
+        side: const BorderSide(color: AppColors.border),
         shape: const StadiumBorder(),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       ),
@@ -131,11 +131,11 @@ abstract final class AppTheme {
         hintStyle: AppTypography.bodyLg.copyWith(color: AppColors.telemetryGray),
         border: const OutlineInputBorder(
           borderRadius: AppRadius.button,
-          borderSide: BorderSide(color: AppColors.border, width: 1.5),
+          borderSide: BorderSide(color: AppColors.border),
         ),
         enabledBorder: const OutlineInputBorder(
           borderRadius: AppRadius.button,
-          borderSide: BorderSide(color: AppColors.border, width: 1.5),
+          borderSide: BorderSide(color: AppColors.border),
         ),
         focusedBorder: const OutlineInputBorder(
           borderRadius: AppRadius.button,
@@ -150,13 +150,14 @@ abstract final class AppTheme {
         trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
       sliderTheme: const SliderThemeData(
-        activeTrackColor: AppColors.orange,
-        thumbColor: AppColors.orange,
+        activeTrackColor: AppColors.navy,
+        thumbColor: AppColors.navy,
         inactiveTrackColor: AppColors.surfaceHigh,
+        valueIndicatorColor: AppColors.navy,
       ),
       dividerTheme: const DividerThemeData(color: AppColors.border, thickness: 1, space: 1),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: AppColors.orange,
+        color: AppColors.navy,
         linearTrackColor: AppColors.surfaceHigh,
       ),
       bottomSheetTheme: const BottomSheetThemeData(
@@ -167,27 +168,26 @@ abstract final class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.navy,
+        backgroundColor: AppColors.ink,
         contentTextStyle: AppTypography.bodyMd.copyWith(color: AppColors.white),
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(AppRadius.md))),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.white,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: Colors.transparent,
+        indicatorColor: AppColors.navySoft,
         height: 72,
         labelTextStyle: WidgetStateProperty.resolveWith(
-          // Rapat (tanpa letter-spacing) agar label terpanjang "Perlengkapan" muat satu baris.
           (states) => AppTypography.labelMd.copyWith(
-            letterSpacing: 0,
             overflow: TextOverflow.visible,
-            color: states.contains(WidgetState.selected) ? AppColors.orange : AppColors.inkVariant,
+            fontWeight: states.contains(WidgetState.selected) ? FontWeight.w600 : FontWeight.w500,
+            color: states.contains(WidgetState.selected) ? AppColors.navy : AppColors.telemetryGray,
           ),
         ),
         iconTheme: WidgetStateProperty.resolveWith(
           (states) => IconThemeData(
-            size: 26,
-            color: states.contains(WidgetState.selected) ? AppColors.orange : AppColors.inkVariant,
+            size: 24,
+            color: states.contains(WidgetState.selected) ? AppColors.navy : AppColors.telemetryGray,
           ),
         ),
       ),

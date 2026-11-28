@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_symbols_icons/symbols.dart';
 
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/daftar_grup.dart';
 import '../../../data/jalur_pengguna.dart';
 import '../../../data/models/gunung.dart';
 import '../cari_jalur_osm.dart';
@@ -46,94 +44,62 @@ class _SaranJalurOsmState extends ConsumerState<SaranJalurOsm> {
   @override
   Widget build(BuildContext context) {
     final hasil = ref.watch(jalurOsmProvider(widget.gunung.id));
-    Widget kartu({
-      required IconData ikon,
-      required String judul,
-      required String isi,
-      Widget? aksi,
-      List<Widget> isiBawah = const [],
-    }) => Material(
-      color: AppColors.card,
-      borderRadius: AppRadius.card,
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Icon(ikon, color: AppColors.navy),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(judul, style: AppTypography.titleMd),
-                      Text(isi, style: AppTypography.bodySm),
-                    ],
-                  ),
-                ),
-                ?aksi,
-              ],
-            ),
-            ...isiBawah,
-          ],
-        ),
-      ),
+    Widget status(String judul, String isi, {Widget? akhir}) => GrupDaftar(
+      children: [BarisDaftar(judul: judul, isi: isi, akhir: akhir)],
     );
 
     return hasil.when(
-      loading: () => kartu(
-        ikon: Symbols.travel_explore,
-        judul: 'Mencari jalur otomatis…',
-        isi: 'Memeriksa jalan setapak di OpenStreetMap sekitar puncak.',
-        aksi: const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5)),
+      loading: () => status(
+        'Mencari jalur otomatis…',
+        'Memeriksa jalan setapak di OpenStreetMap sekitar puncak.',
+        akhir: const Padding(
+          padding: EdgeInsets.only(right: AppSpacing.sm),
+          child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5)),
+        ),
       ),
-      error: (_, _) => kartu(
-        ikon: Symbols.cloud_off,
-        judul: 'Jalur otomatis belum bisa dicari',
-        isi: 'Perlu internet untuk mencari jalur di OpenStreetMap.',
-        aksi: TextButton(
+      error: (_, _) => status(
+        'Jalur otomatis belum bisa dicari',
+        'Perlu internet untuk mencari jalur di OpenStreetMap.',
+        akhir: TextButton(
           onPressed: () => ref.invalidate(jalurOsmProvider(widget.gunung.id)),
           child: const Text('Coba lagi'),
         ),
       ),
       data: (daftar) => daftar.isEmpty
-          ? kartu(
-              ikon: Symbols.search_off,
-              judul: 'Tidak ada jalur di OpenStreetMap',
-              isi: 'Belum ada yang memetakan jalan setapak ke puncak ini. Tambahkan jalurnya sendiri di bawah.',
+          ? status(
+              'Tidak ada jalur di OpenStreetMap',
+              'Belum ada yang memetakan jalan setapak ke puncak ini. Tambahkan jalurnya sendiri di bawah.',
             )
-          : kartu(
-              ikon: Symbols.auto_awesome,
-              judul: 'Jalur ditemukan otomatis',
-              isi: '${daftar.length} jalur menuju puncak dari OpenStreetMap. Pilih satu untuk dipakai navigasi.',
-              isiBawah: [
-                for (final j in daftar) ...[
-                  const SizedBox(height: 10),
-                  Material(
-                    color: AppColors.white,
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.fromLTRB(14, 4, 8, 4),
-                      title: Text(j.nama, style: AppTypography.titleMd.copyWith(fontSize: 15)),
-                      subtitle: Text(
-                        '${Fmt.km(j.panjangM / 1000)} · berakhir ${Fmt.ribuan(j.akhirKePuncakM.round())} m dari puncak',
-                        style: AppTypography.bodySm,
-                      ),
-                      trailing: _memproses == j.nama
-                          ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
-                          : FilledButton.tonal(
-                              onPressed: _memproses != null ? null : () => _pakai(j),
-                              child: const Text('Pakai'),
-                            ),
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                GrupDaftar(
+                  children: [
+                    BarisDaftar(
+                      judul: 'Jalur ditemukan otomatis',
+                      isi: '${daftar.length} jalur menuju puncak dari OpenStreetMap. Pilih satu untuk navigasi.',
                     ),
-                  ),
-                ],
-                const SizedBox(height: 8),
-                Text(
+                    for (final j in daftar)
+                      BarisDaftar(
+                        judul: j.nama,
+                        isi:
+                            '${Fmt.km(j.panjangM / 1000)} · berakhir ${Fmt.ribuan(j.akhirKePuncakM.round())} m '
+                            'dari puncak',
+                        akhir: _memproses == j.nama
+                            ? const Padding(
+                                padding: EdgeInsets.only(right: AppSpacing.sm),
+                                child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5)),
+                              )
+                            : OutlinedButton(
+                                style: OutlinedButton.styleFrom(minimumSize: const Size(80, 44)),
+                                onPressed: _memproses != null ? null : () => _pakai(j),
+                                child: const Text('Pakai'),
+                              ),
+                      ),
+                  ],
+                ),
+                const CatatanGrup(
                   'Data © kontributor OpenStreetMap. Periksa kembali sebelum mendaki — jalur di OSM bisa belum lengkap.',
-                  style: AppTypography.bodySm,
                 ),
               ],
             ),

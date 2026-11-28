@@ -27,9 +27,9 @@ class AksiRekamBar extends ConsumerWidget {
     final r = ref.watch(rekamanProvider);
     final notifier = ref.read(rekamanProvider.notifier);
     final (judul, nilai, aksi, warna) = switch (r.status) {
-      StatusRekam.idle => ('SIAP MEREKAM', 'Mulai Rekam', 'MULAI', AppColors.navy),
-      StatusRekam.merekam => ('MEREKAM JALUR', formatDurasi(r.durasi), 'SELESAI', AppColors.orange),
-      StatusRekam.jeda => ('DIJEDA', formatDurasi(r.durasi), 'LANJUT', AppColors.telemetryGray),
+      StatusRekam.idle => ('Siap merekam', 'Mulai Rekam', 'Mulai', AppColors.navy),
+      StatusRekam.merekam => ('Merekam jalur', formatDurasi(r.durasi), 'Tahan untuk selesai', AppColors.orangeInk),
+      StatusRekam.jeda => ('Dijeda', formatDurasi(r.durasi), 'Lanjut', AppColors.inkVariant),
     };
 
     return SizedBox(
@@ -94,7 +94,7 @@ class AksiRekamBar extends ConsumerWidget {
                               Text(
                                 judul,
                                 maxLines: 1,
-                                style: AppTypography.labelSm.c(AppColors.white.withValues(alpha: 0.9)),
+                                style: AppTypography.bodySm.w(500).c(AppColors.white.withValues(alpha: 0.9)),
                               ),
                               FittedBox(
                                 fit: BoxFit.scaleDown,
@@ -104,14 +104,8 @@ class AksiRekamBar extends ConsumerWidget {
                             ],
                           ),
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(AppRadius.base),
-                          ),
-                          child: Text(aksi, style: AppTypography.labelSm.c(AppColors.white)),
-                        ),
+                        if (r.status != StatusRekam.idle)
+                          Text(aksi, style: AppTypography.bodySm.w(500).c(AppColors.white.withValues(alpha: 0.85))),
                       ],
                     ),
                   ),
@@ -128,12 +122,7 @@ class AksiRekamBar extends ConsumerWidget {
               onTap: onSos,
               child: SizedBox(
                 width: 64,
-                child: Center(
-                  child: Text(
-                    'SOS',
-                    style: AppTypography.headlineSm.copyWith(color: AppColors.white, letterSpacing: 1),
-                  ),
-                ),
+                child: Center(child: Text('SOS', style: AppTypography.bodyLg.w(700).c(AppColors.white))),
               ),
             ),
           ),

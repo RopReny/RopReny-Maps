@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
-import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 
 enum ChipTone { success, warning, danger, info, neutral }
 
-/// Pil status kecil, mis. "Siap offline", "Tersimpan", "Proses".
+/// Status kecil, mis. "Siap offline": titik berwarna + teks di latar netral (warna tidak berdiri sendiri).
 class StatusChip extends StatelessWidget {
   const StatusChip({
     super.key,
@@ -35,16 +34,18 @@ class StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    var (bg, fg) = _colors;
-    final textColor = onDark ? AppColors.ink : fg;
-    if (onDark) bg = AppColors.white;
+    final (_, fg) = _colors;
+    final netral = tone == ChipTone.neutral;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(color: bg, borderRadius: AppRadius.pill),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: onDark ? AppColors.white : AppColors.card,
+        borderRadius: BorderRadius.circular(6),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (dot) ...[
+          if (!netral || dot) ...[
             Container(
               width: 6,
               height: 6,
@@ -52,12 +53,11 @@ class StatusChip extends StatelessWidget {
             ),
             const SizedBox(width: 6),
           ],
-          if (icon != null) ...[Icon(icon, size: 14, color: fg), const SizedBox(width: 4)],
           Flexible(
             child: Text(
               label,
               overflow: TextOverflow.ellipsis,
-              style: AppTypography.labelMd.copyWith(fontSize: 12, letterSpacing: 0.2, color: textColor),
+              style: AppTypography.bodySm.w(500).c(onDark ? AppColors.ink : (netral ? AppColors.inkVariant : fg)),
             ),
           ),
         ],
@@ -85,7 +85,7 @@ class TrailBadge extends StatelessWidget {
       decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(6)),
       child: Text(
         text,
-        style: AppTypography.labelMd.copyWith(fontSize: compact ? 11 : 12, color: AppColors.white, letterSpacing: 0.2),
+        style: AppTypography.labelMd.copyWith(fontSize: compact ? 11 : 12, color: AppColors.white),
       ),
     );
   }
@@ -113,7 +113,7 @@ class TrailDot extends StatelessWidget {
   }
 }
 
-/// Label kecil berwarna untuk sub-judul eyebrow, mis. "● ANALISIS EKSPEDISI".
+/// Label kecil di atas judul: teks abu-abu polos (tanpa titik, huruf kapital, atau pil).
 class EyebrowLabel extends StatelessWidget {
   const EyebrowLabel({super.key, required this.text, this.icon, this.color = AppColors.orangeInk, this.pill = false});
 
@@ -123,27 +123,5 @@ class EyebrowLabel extends StatelessWidget {
   final bool pill;
 
   @override
-  Widget build(BuildContext context) {
-    final row = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (icon != null)
-          Icon(icon, size: 16, color: color)
-        else
-          Container(
-            width: 6,
-            height: 6,
-            decoration: const BoxDecoration(color: AppColors.orange, shape: BoxShape.circle),
-          ),
-        const SizedBox(width: 6),
-        Text(text.toUpperCase(), style: AppTypography.labelSm.c(pill ? AppColors.heading : color)),
-      ],
-    );
-    if (!pill) return row;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: const BoxDecoration(color: AppColors.surfaceHigh, borderRadius: AppRadius.pill),
-      child: row,
-    );
-  }
+  Widget build(BuildContext context) => Text(text, style: AppTypography.bodyMd.w(500).c(AppColors.telemetryGray));
 }

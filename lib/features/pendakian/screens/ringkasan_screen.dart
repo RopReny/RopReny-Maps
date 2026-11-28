@@ -17,8 +17,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/buttons.dart';
-import '../../../core/widgets/cards.dart';
-import '../../../core/widgets/chips.dart';
+import '../../../core/widgets/daftar_grup.dart';
 import '../../../core/widgets/elevation_chart.dart';
 import '../../../core/widgets/tab_app_bar.dart';
 import '../ringkasan_provider.dart';
@@ -145,206 +144,111 @@ class _Isi extends StatelessWidget {
         : r.waypoint.where((w) => w.fotoPath != null && File(w.fotoPath!).existsSync()).toList();
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.page, 12, AppSpacing.page, AppSpacing.lg),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.lg, AppSpacing.page, AppSpacing.xl),
       children: [
+        Text(r.namaGunung, style: AppTypography.headlineMd.c(AppColors.ink)),
+        const SizedBox(height: 4),
         Text(
-          'Rekaman ini sudah tersimpan otomatis di riwayat perangkat.',
-          style: AppTypography.bodyMd.copyWith(fontSize: 15),
+          '${_hari[mulai.weekday - 1]}, ${tanggalPendek(mulai)} · ${_jam(mulai)}–${_jam(selesai)}\n${r.namaJalur}',
+          style: AppTypography.bodyMd,
         ),
-        const SizedBox(height: AppSpacing.md),
-        AppCard.white(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+        const SizedBox(height: AppSpacing.lg),
+        GrupDaftar(
+          children: [
+            SizedBox(
+              height: 200,
+              width: double.infinity,
+              child: r.jejak.length < 2
+                  ? Center(child: Text('Jejak terlalu pendek untuk digambar', style: AppTypography.bodySm))
+                  : CustomPaint(painter: _JejakPainter(r.jejak)),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const StatusChip(label: 'Ekspedisi Selesai', tone: ChipTone.success, icon: Symbols.check_circle),
-                  const Spacer(),
-                  Text('${r.titik.length} titik GPS', style: AppTypography.bodySm.c(AppColors.ink)),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(r.namaGunung, style: AppTypography.headlineMd),
-              const SizedBox(height: 4),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  if (elevMaks != null) StatusChip(label: 'Maks ${Fmt.mdpl(elevMaks.round())}'),
-                  Text(r.namaJalur, style: AppTypography.bodyMd),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  const Icon(Symbols.calendar_today, size: 18, color: AppColors.ink),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      '${_hari[mulai.weekday - 1]}, ${tanggalPendek(mulai)} • ${_jam(mulai)} - ${_jam(selesai)}',
-                      style: AppTypography.bodyMd.c(AppColors.ink),
-                    ),
+                  Row(
+                    children: [
+                      Expanded(child: Text('Ketinggian', style: AppTypography.bodySm.c(AppColors.telemetryGray))),
+                      if (elevMin != null && elevMaks != null)
+                        Text(
+                          '${Fmt.ribuan(elevMin.round())} → ${Fmt.ribuan(elevMaks.round())} m',
+                          style: AppTypography.bodySm.c(AppColors.telemetryGray),
+                        ),
+                    ],
                   ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Container(
-          decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: AppRadius.card,
-            border: Border.all(color: AppColors.border),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                height: 200,
-                width: double.infinity,
-                child: r.jejak.length < 2
-                    ? Center(child: Text('Jejak terlalu pendek untuk digambar', style: AppTypography.bodySm))
-                    : CustomPaint(painter: _JejakPainter(r.jejak)),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(Symbols.show_chart, size: 18, color: AppColors.ink),
-                        const SizedBox(width: 6),
-                        Expanded(child: Text('Profil Elevasi Rekaman', style: AppTypography.bodySm.c(AppColors.ink))),
-                        if (elevMin != null && elevMaks != null)
-                          Text(
-                            '${Fmt.ribuan(elevMin.round())}m → ${Fmt.ribuan(elevMaks.round())}m',
-                            style: AppTypography.labelMd.copyWith(color: AppColors.ink, letterSpacing: 0),
-                          ),
+                  const SizedBox(height: 8),
+                  if (profil.length < 2)
+                    Text('Belum ada data ketinggian.', style: AppTypography.bodySm)
+                  else ...[
+                    ElevationChart(
+                      height: 90,
+                      series: [
+                        ElevationSeries(
+                          points: profil,
+                          color: AppColors.navy,
+                          fill: true,
+                          markers: [ElevationMarker(profil.length - 1, AppColors.red)],
+                        ),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    if (profil.length < 2)
-                      Text('Belum ada data ketinggian.', style: AppTypography.bodySm)
-                    else ...[
-                      ElevationChart(
-                        height: 90,
-                        series: [
-                          ElevationSeries(
-                            points: profil,
-                            color: AppColors.navy,
-                            fill: true,
-                            markers: [ElevationMarker(profil.length - 1, AppColors.red)],
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text('0 km', style: AppTypography.bodySm.copyWith(fontSize: 12)),
-                          Text(Fmt.km(profil.last.$1), style: AppTypography.bodySm.copyWith(fontSize: 12)),
-                        ],
-                      ),
-                    ],
+                    const SizedBox(height: 6),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('0 km', style: AppTypography.bodySm),
+                        Text(Fmt.km(profil.last.$1), style: AppTypography.bodySm),
+                      ],
+                    ),
                   ],
-                ),
+                ],
               ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        TwoColumnGrid(
-          children: [
-            MetricTile(
-              large: true,
-              icon: Symbols.straighten,
-              label: 'Total Jarak',
-              value: Fmt.desimal(r.jarakKm),
-              unit: 'km',
-              caption: 'Lintasan terukur GPS',
-            ),
-            MetricTile(
-              large: true,
-              icon: Symbols.timer,
-              iconColor: AppColors.orange,
-              label: 'Total Waktu',
-              value: formatDurasi(r.totalWaktu),
-              caption: 'Bergerak: ${formatDurasi(r.waktuBergerak)}',
-            ),
-            MetricTile(
-              large: true,
-              icon: Symbols.trending_up,
-              iconColor: AppColors.green,
-              label: 'Elevasi Naik',
-              value: '+${Fmt.ribuan(t.naikM.round())}',
-              unit: 'm',
-              caption: 'Turun: -${Fmt.ribuan(t.turunM.round())} m',
-            ),
-            MetricTile(
-              large: true,
-              icon: Symbols.local_fire_department,
-              iconColor: AppColors.orangeInk,
-              label: 'Energi (perkiraan)',
-              value: Fmt.ribuan(r.kalori),
-              unit: 'kkal',
-              caption: 'Asumsi berat 70 kg',
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.md),
-        AppCard.white(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Icon(Symbols.military_tech, color: AppColors.orange),
-                  const SizedBox(width: 8),
-                  Text('Sorotan & Kondisi Rute', style: AppTypography.headlineSm),
-                ],
-              ),
-              const SizedBox(height: 12),
-              _Sorotan(
-                ikon: Symbols.speed,
-                judul: 'Kecepatan Rata-rata',
-                isi: 'Saat bergerak',
-                kanan: _Angka(Fmt.desimal(r.kecepatanRata), 'km/j'),
-              ),
-              _Sorotan(
-                ikon: Symbols.altitude,
-                judul: 'Titik Tertinggi',
-                isi: 'Ketinggian maksimum rekaman',
-                kanan: _Angka(elevMaks == null ? '--' : Fmt.ribuan(elevMaks.round()), 'mdpl'),
-              ),
-              _Sorotan(
-                ikon: Symbols.add_location_alt,
-                judul: 'Titik Ditandai',
-                isi: r.waypoint.isEmpty ? 'Tidak ada waypoint' : r.waypoint.map((w) => w.nama).take(3).join(', '),
-                kanan: StatusChip(label: '${r.waypoint.length} Titik'),
-              ),
-              _Sorotan(
-                ikon: Symbols.verified_user,
-                judul: 'Status Integritas Jalur',
-                isi: '${t.jumlahPeringatan} peringatan deviasi / percabangan',
-                kanan: StatusChip(
-                  label: t.jumlahPeringatan == 0 ? 'Tuntas Aman' : 'Ada Peringatan',
-                  tone: t.jumlahPeringatan == 0 ? ChipTone.success : ChipTone.warning,
-                ),
-              ),
-            ],
-          ),
+        const LabelSeksi('Statistik'),
+        GrupDaftar(
+          children: [
+            DeretAngka(
+              item: [
+                ('Jarak', Fmt.desimal(r.jarakKm), 'km'),
+                ('Total waktu', formatDurasi(r.totalWaktu), null),
+                ('Bergerak', formatDurasi(r.waktuBergerak), null),
+              ],
+            ),
+            DeretAngka(
+              item: [
+                ('Naik', '+${Fmt.ribuan(t.naikM.round())}', 'm'),
+                ('Turun', '-${Fmt.ribuan(t.turunM.round())}', 'm'),
+                ('Tertinggi', elevMaks == null ? '–' : Fmt.ribuan(elevMaks.round()), 'mdpl'),
+              ],
+            ),
+            DeretAngka(
+              item: [
+                ('Kecepatan rata-rata', Fmt.desimal(r.kecepatanRata), 'km/j'),
+                ('Energi (±70 kg)', Fmt.ribuan(r.kalori), 'kkal'),
+              ],
+            ),
+          ],
         ),
+        const LabelSeksi('Catatan'),
+        GrupDaftar(
+          children: [
+            BarisNilai(label: 'Titik GPS terekam', nilai: Fmt.ribuan(r.titik.length)),
+            BarisNilai(
+              label: 'Titik ditandai',
+              nilai: r.waypoint.isEmpty ? 'Tidak ada' : '${r.waypoint.length}',
+            ),
+            BarisNilai(
+              label: 'Peringatan jalur',
+              nilai: t.jumlahPeringatan == 0 ? 'Tidak ada' : '${t.jumlahPeringatan}',
+              warnaNilai: t.jumlahPeringatan == 0 ? AppColors.ink : AppColors.orangeInk,
+            ),
+          ],
+        ),
+        if (r.waypoint.isNotEmpty) CatatanGrup(r.waypoint.map((w) => w.nama).take(5).join(' · ')),
         if (foto.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            'Foto Dokumentasi (${foto.length} Foto)',
-            style: AppTypography.labelMd.copyWith(fontSize: 13, color: AppColors.ink, letterSpacing: 0),
-          ),
-          const SizedBox(height: 8),
+          LabelSeksi('Foto (${foto.length})'),
           SizedBox(
             height: 96,
             child: ListView.separated(
@@ -352,81 +256,22 @@ class _Isi extends StatelessWidget {
               itemCount: foto.length,
               separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (_, i) => ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.base),
+                borderRadius: BorderRadius.circular(AppRadius.md),
                 child: Image.file(File(foto[i].fotoPath!), width: 130, height: 96, fit: BoxFit.cover),
               ),
             ),
           ),
         ],
-        const SizedBox(height: AppSpacing.lg),
-        SoftButton(label: 'Bagikan Berkas GPX', icon: Symbols.download_for_offline, onPressed: onEkspor),
-        const SizedBox(height: 10),
-        PrimaryButton(
-          label: dariRiwayat ? 'Kembali ke Riwayat' : 'Selesai · Lihat Riwayat',
-          leadingIcon: Symbols.inventory_2,
-          onPressed: onSimpan,
-        ),
+        const SizedBox(height: AppSpacing.xl),
+        PrimaryButton(label: dariRiwayat ? 'Kembali ke Riwayat' : 'Selesai · Lihat Riwayat', onPressed: onSimpan),
+        const SizedBox(height: AppSpacing.sm),
+        SoftButton(label: 'Bagikan berkas GPX', icon: Symbols.ios_share, expand: true, onPressed: onEkspor),
       ],
     );
   }
 }
 
-class _Angka extends StatelessWidget {
-  const _Angka(this.nilai, this.unit);
-
-  final String nilai;
-  final String unit;
-
-  @override
-  Widget build(BuildContext context) => Text.rich(
-    TextSpan(
-      children: [
-        TextSpan(text: nilai, style: AppTypography.telemetryMd.c(AppColors.ink)),
-        TextSpan(text: ' $unit', style: AppTypography.bodySm),
-      ],
-    ),
-  );
-}
-
-class _Sorotan extends StatelessWidget {
-  const _Sorotan({required this.ikon, required this.judul, required this.isi, required this.kanan});
-
-  final IconData ikon;
-  final String judul;
-  final String isi;
-  final Widget kanan;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 8),
-    padding: const EdgeInsets.all(10),
-    decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(AppRadius.md)),
-    child: Row(
-      children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: const BoxDecoration(color: AppColors.surfaceHigh, shape: BoxShape.circle),
-          child: Icon(ikon, size: 18, color: AppColors.ink),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(judul, style: AppTypography.labelMd.copyWith(fontSize: 13, color: AppColors.ink, letterSpacing: 0)),
-              Text(isi, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTypography.bodySm),
-            ],
-          ),
-        ),
-        const SizedBox(width: 8),
-        kanan,
-      ],
-    ),
-  );
-}
-
-/// Menggambar jejak rekaman (navy + oranye putus-putus) dengan proporsi sesuai bentang aslinya.
+/// Menggambar jejak rekaman (garis navy) dengan proporsi sesuai bentang aslinya.
 class _JejakPainter extends CustomPainter {
   _JejakPainter(this.jejak);
 
@@ -434,7 +279,7 @@ class _JejakPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size s) {
-    canvas.drawRect(Offset.zero & s, Paint()..color = AppColors.mapBackground);
+    canvas.drawRect(Offset.zero & s, Paint()..color = AppColors.card);
     final lats = jejak.map((p) => p.lat), lons = jejak.map((p) => p.lon);
     final minLat = lats.reduce(math.min), maxLat = lats.reduce(math.max);
     final minLon = lons.reduce(math.min), maxLon = lons.reduce(math.max);
@@ -456,25 +301,15 @@ class _JejakPainter extends CustomPainter {
       Paint()
         ..color = AppColors.navy
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 6
+        ..strokeWidth = 4
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round,
     );
-    final oranye = Paint()
-      ..color = AppColors.orange
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round;
-    for (final m in path.computeMetrics()) {
-      for (var d = 0.0; d < m.length; d += 10) {
-        canvas.drawPath(m.extractPath(d, math.min(d + 5, m.length)), oranye);
-      }
-    }
     for (final (titik, warna) in [(jejak.first, AppColors.navy), (jejak.last, AppColors.red)]) {
-      canvas.drawCircle(p(titik), 7, Paint()..color = AppColors.white);
+      canvas.drawCircle(p(titik), 6, Paint()..color = AppColors.white);
       canvas.drawCircle(
         p(titik),
-        7,
+        6,
         Paint()
           ..color = warna
           ..style = PaintingStyle.stroke

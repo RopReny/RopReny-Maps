@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -68,10 +67,7 @@ final penyimpananTerpakaiProvider = Provider<int>((ref) {
 
 /// Unduh / hapus paket peta offline per gunung.
 class DaftarGunungNotifier extends Notifier<List<Gunung>> {
-  final _langganan = <String, StreamSubscription<ProgresUnduh>>{};
-
-  /// gunungId → ukuran paket tersimpan (byte).
-  Map<String, int> _region = {};
+  final _sibuk = <String>{};
 
   PetaOfflineService get _offline => ref.read(petaOfflineServiceProvider);
 
@@ -79,12 +75,7 @@ class DaftarGunungNotifier extends Notifier<List<Gunung>> {
 
   @override
   List<Gunung> build() {
-    ref.onDispose(() {
-      for (final s in _langganan.values) {
-        s.cancel();
-      }
-    });
-    Future.microtask(_muatStatus);
+    Future.microtask(muatUlangStatus);
     // Jumlah jalur ikut bertambah saat pengguna membuat/menghapus jalur sendiri.
     ref.listen(jalurPenggunaDbProvider, (_, n) => state = _denganJalurPengguna(state, n.value ?? const []));
     return _denganJalurPengguna([
@@ -132,77 +123,95 @@ class DaftarGunungNotifier extends Notifier<List<Gunung>> {
   }
 
   /// Menghapus gunung tambahan (beserta paket peta offline-nya bila ada).
-  Future<void> hapusKustom(String id) async {
-    await hapus(id);
+  Future<String?> hapusKustom(String id) async {
+    final galat = await hapus(id);
+    if (galat != null) return galat;
+    final satelit = ref.read(paketSatelitProvider.notifier);
+    final galatSatelit = await satelit.hapus(id);
+    if (galatSatelit != null) return galatSatelit;
     state = [
       for (final g in state)
         if (g.id != id) g,
     ];
     _simpanKustom();
+    return null;
   }
 
   /// Baca ulang status paket peta offline (tarik-untuk-memuat-ulang).
-  Future<void> muatUlangStatus() => _muatStatus();
-
-  Future<void> _muatStatus() async {
+  Future<void> muatUlangStatus() async {
+    final Map<String, int> region;
     try {
-      _region = await _offline.daftar();
+      region = await _offline.daftar();
     } catch (_) {
-      _region = {};
+      return;
     }
-    final prefs = ref.read(sharedPreferencesProvider);
+    if (!ref.mounted) return;
     state = [
       for (final g in state)
-        _region.containsKey(g.id)
-            ? g.copyWith(
-                status: StatusPaket.diunduh,
-                progres: 1,
-                ukuranPaketMb: _mb(_region[g.id]) ?? _mb(prefs.getInt(_kunciUkuran(g.id))) ?? g.ukuranPaketMb,
-              )
-            : g,
+        if (_sibuk.contains(g.id)) g else _statusPaket(g, region[g.id]),
     ];
   }
 
-  static int? _mb(int? bytes) => bytes == null || bytes == 0 ? null : (bytes / (1024 * 1024)).ceil();
-
-  /// Mengunduh paket; mengembalikan pesan galat bila gagal.
-  Future<String?> unduh(String id) async {
-    if (!_offline.didukung) return 'Unduhan peta offline hanya tersedia di aplikasi Android/iOS.';
-    final g = state.firstWhere((g) => g.id == id);
-    _ubah(id, (g) => g.copyWith(status: StatusPaket.mengunduh, progres: 0));
-    final selesai = Completer<String?>();
-    _langganan[id] = _offline
-        .unduh(g)
-        .listen(
-          (p) {
-            _ubah(id, (g) => g.copyWith(progres: p.progres));
-            if (p.bytes > 0) ref.read(sharedPreferencesProvider).setInt(_kunciUkuran(id), p.bytes);
-          },
-          onError: (Object e) {
-            _ubah(id, (g) => g.copyWith(status: StatusPaket.tersedia, progres: 0));
-            if (!selesai.isCompleted) selesai.complete('Unduhan gagal. Pastikan ada koneksi internet. ($e)');
-          },
-          onDone: () async {
-            _langganan.remove(id);
-            if (selesai.isCompleted) return;
-            await _muatStatus();
-            selesai.complete(null);
-          },
-        );
-    return selesai.future;
+  Gunung _statusPaket(Gunung g, int? bytes) {
+    if (bytes == null) return g.copyWith(status: StatusPaket.tersedia, progres: 0);
+    final ukuran = bytes > 0 ? bytes : ref.read(sharedPreferencesProvider).getInt(_kunciUkuran(g.id));
+    return g.copyWith(
+      status: StatusPaket.diunduh,
+      progres: 1,
+      ukuranPaketMb: ukuran == null || ukuran <= 0 ? g.ukuranPaketMb : (ukuran / (1024 * 1024)).ceil(),
+    );
   }
 
-  /// Menghapus paket peta dari perangkat.
-  Future<void> hapus(String id) async {
-    await _langganan.remove(id)?.cancel();
-    if (_region.containsKey(id)) {
-      try {
-        await _offline.hapus(id);
-      } catch (_) {}
+  Future<String?> unduh(String id) async {
+    if (!_offline.didukung) {
+      return mapboxTersedia
+          ? 'Unduhan offline memerlukan Android atau iOS.'
+          : 'Token Mapbox belum disertakan dalam build aplikasi.';
     }
-    await ref.read(sharedPreferencesProvider).remove(_kunciUkuran(id));
-    _ubah(id, (g) => g.copyWith(status: StatusPaket.tersedia, progres: 0));
-    _region.remove(id);
+    final awal = state.firstWhere((g) => g.id == id);
+    if (!_sibuk.add(id)) return 'Paket ini sedang diproses.';
+    _ubah(id, (g) => g.copyWith(status: StatusPaket.mengunduh, progres: 0));
+    try {
+      await for (final p in _offline.unduh(awal)) {
+        if (!ref.mounted) return 'Unduhan terhenti.';
+        _ubah(id, (g) => g.copyWith(progres: p.progres));
+      }
+      final bytes = (await _offline.daftar())[id];
+      if (!ref.mounted) return 'Unduhan terhenti.';
+      _ubah(id, (g) => _statusPaket(g, bytes));
+      if (bytes == null) return 'Paket belum terkonfirmasi tersimpan. Coba unduh ulang.';
+      if (bytes > 0) await ref.read(sharedPreferencesProvider).setInt(_kunciUkuran(id), bytes);
+      return null;
+    } catch (e) {
+      if (ref.mounted) _ubah(id, (g) => g.copyWith(status: awal.status, progres: awal.progres));
+      if (e is UnduhanDibatalkan || _dibatalkan.remove(id)) return 'Unduhan peta dibatalkan.';
+      return 'Gagal mengunduh atau memeriksa paket peta. ($e)';
+    } finally {
+      _sibuk.remove(id);
+    }
+  }
+
+  final _dibatalkan = <String>{};
+
+  /// Batalkan unduhan yang sedang berjalan (data setengah jadi ikut dihapus).
+  Future<void> batalkan(String id) async {
+    if (state.where((g) => g.id == id).firstOrNull?.status != StatusPaket.mengunduh) return;
+    _dibatalkan.add(id);
+    await _offline.batal(id);
+  }
+
+  Future<String?> hapus(String id) async {
+    if (!_sibuk.add(id)) return 'Tunggu proses paket peta selesai.';
+    try {
+      if (_offline.didukung && (await _offline.daftar()).containsKey(id)) await _offline.hapus(id);
+      await ref.read(sharedPreferencesProvider).remove(_kunciUkuran(id));
+      _ubah(id, (g) => g.copyWith(status: StatusPaket.tersedia, progres: 0));
+      return null;
+    } catch (e) {
+      return 'Gagal menghapus paket peta. ($e)';
+    } finally {
+      _sibuk.remove(id);
+    }
   }
 
   void _ubah(String id, Gunung Function(Gunung) f) {

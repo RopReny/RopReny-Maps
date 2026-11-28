@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 abstract final class AppColors {
   // Permukaan
   static const white = Color(0xFFFFFFFF);
-  static const background = Color(0xFFF8F9FB);
+  static const background = Color(0xFFF5F6F8);
   static const card = Color(0xFFF4F6F8);
   static const border = Color(0xFFE3E7EC);
   static const surfaceHigh = Color(0xFFE6E8EA);
@@ -68,13 +68,8 @@ abstract final class AppColors {
     _ => const [trailD, trailE, trailF][kode.codeUnitAt(0) % 3],
   };
 
-  /// Bayangan lembut untuk kontrol mengambang & bottom sheet.
+  /// Bayangan tipis — hanya untuk kontrol yang mengambang di atas peta.
   static const softShadow = [
-    BoxShadow(
-      color: Color(0x141E3A5F), // rgba(30,58,95,0.08)
-      blurRadius: 20,
-      spreadRadius: -2,
-      offset: Offset(0, 4),
-    ),
+    BoxShadow(color: Color(0x1F0F1E33), blurRadius: 8, offset: Offset(0, 2)),
   ];
 }

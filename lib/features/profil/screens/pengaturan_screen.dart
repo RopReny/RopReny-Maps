@@ -5,21 +5,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../../core/geo/koordinat.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../../core/widgets/bottom_action_bar.dart';
-import '../../../core/widgets/buttons.dart';
+import '../../../core/widgets/daftar_grup.dart';
 import '../../../core/widgets/tab_app_bar.dart';
 import '../../../data/models/gunung.dart';
 import '../../../data/providers.dart';
 import '../../navigasi/sensor_providers.dart';
+import '../../peta/map/migrasi_peta_lama.dart';
 import '../../peta/map/satelit_offline.dart';
 import '../pengaturan_state.dart';
-import '../../../core/geo/koordinat.dart';
 
-/// Layar 19 — Pengaturan: sensor & peringatan, paket peta offline, baterai & SMS darurat.
+/// Layar 19 — Pengaturan: navigasi, perekaman GPS, sensor, peta offline, darurat.
+///
+/// Gaya daftar berkelompok: label seksi kecil, grup putih bergaris tipis, catatan kaki di bawah grup.
+/// Setiap perubahan langsung disimpan & berlaku, jadi tidak ada tombol Simpan.
 class PengaturanScreen extends ConsumerStatefulWidget {
   const PengaturanScreen({super.key});
 
@@ -32,28 +35,33 @@ class _PengaturanScreenState extends ConsumerState<PengaturanScreen> {
 
   void _kembali() => context.canPop() ? context.pop() : context.go(Routes.saya);
 
-  /// Setiap perubahan langsung disimpan & berlaku (mis. interval GPS langsung dipakai),
-  /// jadi tidak ada perubahan yang hilang bila kembali tanpa menekan Simpan.
   void _ubah(Pengaturan baru) {
     setState(() => _p = baru);
     unawaited(ref.read(pengaturanProvider.notifier).simpan(baru));
   }
 
-  Future<void> _simpan() async {
-    await ref.read(pengaturanProvider.notifier).simpan(_p);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pengaturan disimpan.')));
-    _kembali();
+  Future<void> _hapusPaket(Gunung g) async {
+    final ya = await _konfirmasiHapus(
+      'Hapus peta ${g.nama}?',
+      'Paket ${g.ukuranPaketMb} MB akan dihapus dari perangkat. Kamu perlu internet untuk mengunduhnya lagi.',
+    );
+    if (ya && mounted) await _hasilHapus(ref.read(daftarGunungProvider.notifier).hapus(g.id));
   }
 
-  Future<void> _hapusPaket(Gunung g) async {
+  Future<void> _hapusSatelit(String id, String nama, int mb) async {
+    final ya = await _konfirmasiHapus(
+      'Hapus satelit & 3D $nama?',
+      'Paket $mb MB akan dihapus dari perangkat. Kamu perlu internet untuk mengunduhnya lagi.',
+    );
+    if (ya && mounted) await _hasilHapus(ref.read(paketSatelitProvider.notifier).hapus(id));
+  }
+
+  Future<bool> _konfirmasiHapus(String judul, String isi) async {
     final ya = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Hapus peta ${g.nama}?'),
-        content: Text(
-          'Paket ${g.ukuranPaketMb} MB akan dihapus dari perangkat. Kamu perlu internet untuk mengunduhnya lagi.',
-        ),
+        title: Text(judul),
+        content: Text(isi),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
           FilledButton(
@@ -64,7 +72,12 @@ class _PengaturanScreenState extends ConsumerState<PengaturanScreen> {
         ],
       ),
     );
-    if (ya == true) ref.read(daftarGunungProvider.notifier).hapus(g.id);
+    return ya == true;
+  }
+
+  Future<void> _hasilHapus(Future<String?> proses) async {
+    final galat = await proses;
+    if (mounted && galat != null) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(galat)));
   }
 
   Future<void> _bersihkanCache() async {
@@ -77,232 +90,164 @@ class _PengaturanScreenState extends ConsumerState<PengaturanScreen> {
     }
   }
 
+  static String _singkat(String nama) => nama.replaceFirst('Gunung', 'Gn.');
+
   @override
   Widget build(BuildContext context) {
-    final paket = ref.watch(daftarGunungProvider).where((g) => g.siapOffline).toList();
     final semuaGunung = ref.watch(daftarGunungProvider);
+    final paket = semuaGunung.where((g) => g.siapOffline).toList();
     final satelit = [
       for (final MapEntry(:key, :value) in ref.watch(paketSatelitProvider).entries)
         if (value.siap) (semuaGunung.where((g) => g.id == key).firstOrNull, key, value),
     ];
     final terpakai = paket.fold(0, (s, g) => s + g.ukuranPaketMb) + satelit.fold(0, (s, x) => s + x.$3.mb);
+    final petaLama = hasilHapusPetaLama(ref.read(sharedPreferencesProvider));
+
     return Scaffold(
+      backgroundColor: AppColors.background,
       appBar: BackTitleAppBar(title: 'Pengaturan', ios: true, onBack: _kembali),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.page, 12, AppSpacing.page, AppSpacing.lg),
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.page,
+          AppSpacing.sm,
+          AppSpacing.page,
+          AppSpacing.xl + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
-          Text(
-            'Konfigurasi sensor navigasi lapangan, sensitivitas deviasi, dan penyimpanan offline',
-            style: AppTypography.bodyMd.copyWith(fontSize: 15),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          const _JudulSeksi(Symbols.explore, 'Sensor & Presisi Navigasi'),
-          _Seksi(
+          // ── Navigasi ─────────────────────────────────────────────
+          const LabelSeksi('Peringatan'),
+          GrupDaftar(
             children: [
-              _Saklar(
-                judul: 'Peringatan Keluar Jalur (Off-Route)',
-                isi: '${_p.ambangKeluarJalurM} meter dari jalur',
-                isiOranye: true,
+              _BarisSaklar(
+                judul: 'Keluar jalur',
+                isi: 'Saat menjauh lebih dari ${_p.ambangKeluarJalurM} m',
                 nilai: _p.peringatanKeluarJalur,
                 onChanged: (v) => _ubah(_p.copyWith(peringatanKeluarJalur: v)),
               ),
               if (_p.peringatanKeluarJalur)
-                Slider(
-                  value: _p.ambangKeluarJalurM.toDouble(),
-                  min: 20,
-                  max: 100,
-                  divisions: 8,
-                  label: '${_p.ambangKeluarJalurM} m',
-                  onChanged: (v) => _ubah(_p.copyWith(ambangKeluarJalurM: v.round())),
+                _BarisAmbang(
+                  nilai: _p.ambangKeluarJalurM,
+                  onChanged: (v) => _ubah(_p.copyWith(ambangKeluarJalurM: v)),
                 ),
-              _Saklar(
-                judul: 'Peringatan Percabangan Jalur',
-                isi: '${_p.jarakPercabanganM} meter sebelum junction',
+              _BarisSaklar(
+                judul: 'Percabangan jalur',
+                isi: '${_p.jarakPercabanganM} m sebelum persimpangan',
                 nilai: _p.peringatanPercabangan,
                 onChanged: (v) => _ubah(_p.copyWith(peringatanPercabangan: v)),
               ),
-              const SizedBox(height: 12),
-              Text('Interval Perekaman GPS', style: AppTypography.titleMd.copyWith(fontSize: 15, color: AppColors.ink)),
-              const SizedBox(height: 8),
-              DropdownButtonFormField<IntervalGps>(
-                initialValue: _p.interval,
-                isExpanded: true,
-                icon: const Icon(Symbols.unfold_more),
-                items: [
-                  for (final i in IntervalGps.values)
-                    DropdownMenuItem(
-                      value: i,
-                      child: Text(i.label, overflow: TextOverflow.ellipsis),
-                    ),
-                ],
-                onChanged: (v) => _ubah(_p.copyWith(interval: v)),
-              ),
-              const SizedBox(height: 6),
-              Text(switch (_p.interval) {
-                IntervalGps.presisi =>
-                  'Posisi diperbarui paling sering: garis rekaman paling rapat & pendaki di peta paling '
-                      'responsif. Baterai paling boros.',
-                IntervalGps.hemat => 'Seimbang untuk pendakian sehari-hari.',
-                IntervalGps.ultra =>
-                  'Untuk baterai menipis: posisi & garis rekaman jarang diperbarui, belokan pendek bisa terlewat.',
-              }, style: AppTypography.bodySm),
-              const SizedBox(height: AppSpacing.md),
-              Text('Format Koordinat', style: AppTypography.titleMd.copyWith(fontSize: 15, color: AppColors.ink)),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: SegmentedButton<FormatKoordinat>(
-                  showSelectedIcon: false,
-                  style: SegmentedButton.styleFrom(
-                    minimumSize: const Size(0, 52),
-                    backgroundColor: AppColors.surfaceHigh,
-                    selectedBackgroundColor: AppColors.white,
-                    selectedForegroundColor: AppColors.navy,
-                    side: const BorderSide(color: AppColors.border),
-                  ),
-                  segments: [for (final f in FormatKoordinat.values) ButtonSegment(value: f, label: Text(f.label))],
-                  selected: {_p.format},
-                  onSelectionChanged: (s) => _ubah(_p.copyWith(format: s.first)),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              const _StatusSensor(),
             ],
           ),
-          const SizedBox(height: AppSpacing.lg),
-          const _JudulSeksi(Symbols.map, 'Manajemen Peta Offline'),
-          _Seksi(
+
+          // ── Perekaman GPS ────────────────────────────────────────
+          const LabelSeksi('Interval perekaman GPS'),
+          GrupDaftar(
             children: [
-              Row(
-                children: [
-                  Expanded(child: Text('Paket peta di perangkat', style: AppTypography.bodyMd)),
-                  // Ukuran sebenarnya hasil unduhan (perkiraan katalog bila belum tercatat).
-                  Text(
-                    '${paket.length + satelit.length} paket · $terpakai MB',
-                    style: AppTypography.labelMd.copyWith(fontSize: 13, color: AppColors.ink, letterSpacing: 0),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              if (paket.isEmpty && satelit.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Text('Belum ada paket peta di perangkat.', style: AppTypography.bodyMd),
+              for (final i in IntervalGps.values)
+                _BarisPilihan(
+                  judul: i.label,
+                  isi: switch (i) {
+                    IntervalGps.presisi => 'Posisi diperbarui paling sering. Paling boros baterai.',
+                    IntervalGps.hemat => 'Seimbang untuk pendakian sehari-hari.',
+                    IntervalGps.ultra => 'Untuk baterai menipis. Belokan pendek bisa terlewat.',
+                  },
+                  dipilih: _p.interval == i,
+                  onTap: () => _ubah(_p.copyWith(interval: i)),
                 ),
-              for (final g in paket) ...[
-                Container(
-                  padding: const EdgeInsets.only(left: 14),
-                  decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(AppRadius.md)),
-                  child: Row(
-                    children: [
-                      const Icon(Symbols.layers, color: AppColors.navy, size: 22),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Peta ${g.nama.replaceFirst('Gunung', 'Gn.')}',
-                              style: AppTypography.titleMd.copyWith(fontSize: 15, color: AppColors.ink),
-                            ),
-                            Text(
-                              g.adaDataJalur
-                                  ? '${g.ukuranPaketMb} MB • ${g.jumlahJalur} jalur'
-                                  : '${g.ukuranPaketMb} MB • peta dasar',
-                              style: AppTypography.bodySm,
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Hapus paket ${g.nama}',
-                        constraints: const BoxConstraints.tightFor(width: AppSpacing.touch, height: AppSpacing.touch),
-                        onPressed: () => _hapusPaket(g),
-                        icon: const Icon(Symbols.delete, color: AppColors.red),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 8),
-              ],
-              for (final (gunung, id, sat) in satelit) ...[
-                Container(
-                  padding: const EdgeInsets.only(left: 14),
-                  decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(AppRadius.md)),
-                  child: Row(
-                    children: [
-                      const Icon(Symbols.satellite_alt, color: AppColors.orange, size: 22),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Satelit & 3D ${(gunung?.nama ?? id).replaceFirst('Gunung', 'Gn.')}',
-                              style: AppTypography.titleMd.copyWith(fontSize: 15, color: AppColors.ink),
-                            ),
-                            Text('${sat.mb} MB • citra satelit + ketinggian', style: AppTypography.bodySm),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Hapus paket satelit ${gunung?.nama ?? id}',
-                        constraints: const BoxConstraints.tightFor(width: AppSpacing.touch, height: AppSpacing.touch),
-                        onPressed: () => ref.read(paketSatelitProvider.notifier).hapus(id),
-                        icon: const Icon(Symbols.delete, color: AppColors.red),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 8),
-              ],
-              SoftButton(
-                label: 'Bersihkan Cache Peta Sementara',
-                icon: Symbols.cleaning_services,
-                onPressed: _bersihkanCache,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Menghapus tile yang tersimpan saat menjelajah peta online. Paket peta yang sudah diunduh tidak ikut terhapus.',
-                style: AppTypography.bodySm,
-              ),
             ],
           ),
-          const SizedBox(height: AppSpacing.lg),
-          const _JudulSeksi(Symbols.sos, 'Kontak & SMS Darurat'),
-          _Seksi(
+
+          // ── Koordinat ────────────────────────────────────────────
+          const LabelSeksi('Format koordinat'),
+          SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<FormatKoordinat>(
+              showSelectedIcon: false,
+              style: SegmentedButton.styleFrom(
+                minimumSize: const Size(0, AppSpacing.touch - 8),
+                backgroundColor: AppColors.white,
+                foregroundColor: AppColors.inkVariant,
+                selectedBackgroundColor: AppColors.navy,
+                selectedForegroundColor: AppColors.white,
+                side: const BorderSide(color: AppColors.border),
+                textStyle: AppTypography.bodyMd.w(600),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
+              ),
+              segments: [for (final f in FormatKoordinat.values) ButtonSegment(value: f, label: Text(f.label))],
+              selected: {_p.format},
+              onSelectionChanged: (s) => _ubah(_p.copyWith(format: s.first)),
+            ),
+          ),
+
+          // ── Sensor ───────────────────────────────────────────────
+          const LabelSeksi('Sensor perangkat'),
+          const _StatusSensor(),
+
+          // ── Peta offline ─────────────────────────────────────────
+          const LabelSeksi('Peta offline'),
+          GrupDaftar(
             children: [
-              Material(
-                color: AppColors.white,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                child: ListTile(
-                  minTileHeight: AppSpacing.touch + 8,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
-                  leading: const Icon(Symbols.contact_emergency, color: AppColors.orangeInk),
-                  title: Text(
-                    'Kontak Darurat',
-                    style: AppTypography.labelMd.copyWith(fontSize: 14, color: AppColors.ink),
-                  ),
-                  subtitle: Text('Basecamp, SAR & 112 · buka layar Darurat', style: AppTypography.bodySm),
-                  trailing: const Icon(Symbols.chevron_right),
-                  onTap: () => context.push(Routes.darurat),
+              BarisDaftar(
+                judul: 'Tersimpan di perangkat',
+                akhir: Text(
+                  '${paket.length + satelit.length} paket · $terpakai MB',
+                  style: AppTypography.bodyMd.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
                 ),
               ),
-              const SizedBox(height: 10),
-              Text(
-                'SMS lokasi darurat dikirim manual dari layar Darurat: aplikasi menyiapkan teks berisi koordinatmu, '
-                'kamu yang memilih penerima dan menekan kirim. Android tidak mengizinkan aplikasi peta mengirim SMS '
-                'otomatis di latar.',
-                style: AppTypography.bodySm,
+              for (final g in paket)
+                _BarisPaket(
+                  judul: _singkat(g.nama),
+                  isi: g.adaDataJalur
+                      ? 'Standar · ${g.ukuranPaketMb} MB · ${g.jumlahJalur} jalur'
+                      : 'Standar · ${g.ukuranPaketMb} MB',
+                  tooltip: 'Hapus paket ${g.nama}',
+                  onHapus: () => _hapusPaket(g),
+                ),
+              for (final (gunung, id, sat) in satelit)
+                _BarisPaket(
+                  judul: _singkat(gunung?.nama ?? id),
+                  isi: 'Satelit & 3D · ${sat.mb} MB',
+                  tooltip: 'Hapus paket satelit ${gunung?.nama ?? id}',
+                  onHapus: () => _hapusSatelit(id, gunung?.nama ?? id, sat.mb),
+                ),
+              BarisDaftar(
+                judul: 'Bersihkan cache peta sementara',
+                warnaJudul: AppColors.navy,
+                onTap: _bersihkanCache,
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          Center(child: Text('RopReny Maps v1.0.0 (Offline Build)', style: AppTypography.bodySm)),
+          CatatanGrup(
+            [
+              'Membersihkan cache hanya menghapus tile yang tersimpan saat menjelajah online. '
+                  'Paket yang sudah diunduh tetap aman.',
+              // Bukti peta lama (MapLibre/OpenStreetMap) sudah dibuang saat pembaruan ke Mapbox.
+              if (petaLama case final dihapus?)
+                dihapus > 0
+                    ? 'Peta lama (OpenStreetMap) sudah dihapus · ${(dihapus / (1024 * 1024)).toStringAsFixed(1)} MB dibebaskan.'
+                    : 'Tidak ada sisa peta lama (OpenStreetMap) di perangkat.',
+            ].join('\n\n'),
+          ),
+
+          // ── Darurat ──────────────────────────────────────────────
+          const LabelSeksi('Darurat'),
+          GrupDaftar(
+            children: [
+              BarisDaftar(
+                judul: 'Kontak darurat',
+                isi: 'Basecamp, SAR & 112',
+                akhir: const Icon(Symbols.chevron_right, color: AppColors.outline, size: 22),
+                onTap: () => context.push(Routes.darurat),
+              ),
+            ],
+          ),
+          const CatatanGrup(
+            'SMS lokasi dikirim manual dari layar Darurat: aplikasi menyiapkan teks berisi koordinatmu, '
+            'kamu memilih penerima dan menekan kirim. Android tidak mengizinkan SMS otomatis di latar.',
+          ),
+
+          const SizedBox(height: AppSpacing.lg),
+          Center(child: Text('RopReny Maps 1.0.0', style: AppTypography.bodySm.c(AppColors.telemetryGray))),
         ],
-      ),
-      bottomNavigationBar: BottomActionBar(
-        child: PrimaryButton(label: 'Simpan Pengaturan', leadingIcon: Symbols.check_circle, onPressed: _simpan),
       ),
     );
   }
@@ -317,121 +262,130 @@ class _StatusSensor extends ConsumerWidget {
     final kompas = ref.watch(arahProvider);
     final tekanan = ref.watch(tekananProvider);
     final tinggi = ref.watch(ketinggianProvider);
-    final adaKompas = kompas.value != null;
     final adaBarometer = tekanan.value != null;
     final teksKompas = kompas.isLoading && !kompas.hasValue
-        ? 'Kompas: memeriksa…'
-        : adaKompas
-        ? 'Kompas: aktif'
-        : 'Kompas: tidak tersedia (arah dari gerak GPS)';
+        ? 'Memeriksa…'
+        : kompas.value != null
+        ? 'Aktif'
+        : 'Tidak tersedia · arah dihitung dari gerak GPS';
     final teksTinggi = switch (tinggi.sumber) {
-      'Barometer + GPS' => 'Ketinggian: barometer, dikalibrasi GPS',
-      'Barometer (ISA)' => 'Ketinggian: barometer, menunggu GPS akurat untuk kalibrasi',
-      'GPS' => 'Ketinggian: dari GPS${adaBarometer ? '' : ' (HP tanpa barometer)'}',
-      _ => adaBarometer ? 'Ketinggian: barometer aktif' : 'Ketinggian: menunggu sinyal GPS',
+      'Barometer + GPS' => 'Barometer, dikalibrasi GPS',
+      'Barometer (ISA)' => 'Barometer · menunggu GPS akurat untuk kalibrasi',
+      'GPS' => 'Dari GPS${adaBarometer ? '' : ' · HP tanpa barometer'}',
+      _ => adaBarometer ? 'Barometer aktif' : 'Menunggu sinyal GPS',
     };
-    final baik = adaKompas && adaBarometer;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(AppRadius.md)),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(color: baik ? AppColors.greenSoft : AppColors.card, shape: BoxShape.circle),
-            child: Icon(Symbols.tune, color: baik ? AppColors.green : AppColors.inkVariant),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Sensor Magnetik & Altimeter',
-                  style: AppTypography.labelMd.copyWith(fontSize: 13, color: AppColors.ink, letterSpacing: 0),
-                ),
-                Text(teksKompas, style: AppTypography.bodySm),
-                Text(teksTinggi, style: AppTypography.bodySm),
-              ],
-            ),
-          ),
-        ],
-      ),
+    return GrupDaftar(
+      children: [
+        BarisDaftar(judul: 'Kompas', isi: teksKompas),
+        BarisDaftar(judul: 'Ketinggian', isi: teksTinggi),
+      ],
     );
   }
 }
 
-class _JudulSeksi extends StatelessWidget {
-  const _JudulSeksi(this.ikon, this.teks);
+// ── Baris khusus Pengaturan ──────────────────────────────────────────────
 
-  final IconData ikon;
-  final String teks;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
-    child: Row(
-      children: [
-        Icon(ikon, color: AppColors.navy, fill: 1),
-        const SizedBox(width: 8),
-        Text(teks.toUpperCase(), style: AppTypography.headlineSm.copyWith(letterSpacing: 0.5)),
-      ],
-    ),
-  );
-}
-
-class _Seksi extends StatelessWidget {
-  const _Seksi({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(AppSpacing.md),
-    decoration: BoxDecoration(color: AppColors.card, borderRadius: AppRadius.card),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
-  );
-}
-
-class _Saklar extends StatelessWidget {
-  const _Saklar({
-    required this.judul,
-    required this.isi,
-    required this.nilai,
-    required this.onChanged,
-    this.isiOranye = false,
-  });
+class _BarisSaklar extends StatelessWidget {
+  const _BarisSaklar({required this.judul, required this.isi, required this.nilai, required this.onChanged});
 
   final String judul;
   final String isi;
   final bool nilai;
   final ValueChanged<bool> onChanged;
-  final bool isiOranye;
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
-    child: InkWell(
+    child: BarisDaftar(
+      judul: judul,
+      isi: isi,
       onTap: () => onChanged(!nilai),
-      borderRadius: BorderRadius.circular(AppRadius.base),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(judul, style: AppTypography.titleMd.copyWith(fontSize: 15, color: AppColors.ink)),
-                  const SizedBox(height: 2),
-                  Text(isi, style: AppTypography.bodySm.c(isiOranye ? AppColors.orangeInk : AppColors.inkVariant)),
-                ],
-              ),
+      akhir: Switch(value: nilai, onChanged: onChanged),
+    ),
+  );
+}
+
+/// Penggeser jarak ambang keluar jalur (20–100 m), tampil di bawah saklarnya.
+class _BarisAmbang extends StatelessWidget {
+  const _BarisAmbang({required this.nilai, required this.onChanged});
+
+  final int nilai;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.xs, AppSpacing.md, AppSpacing.xs),
+    child: Row(
+      children: [
+        Text('20 m', style: AppTypography.bodySm),
+        Expanded(
+          child: SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              activeTrackColor: AppColors.navy,
+              thumbColor: AppColors.navy,
+              inactiveTrackColor: AppColors.surfaceHigh,
+              overlayColor: AppColors.navy.withValues(alpha: 0.08),
+              valueIndicatorColor: AppColors.navy,
             ),
-            Switch(value: nilai, onChanged: onChanged),
-          ],
+            child: Slider(
+              value: nilai.toDouble(),
+              min: 20,
+              max: 100,
+              divisions: 8,
+              label: '$nilai m',
+              semanticFormatterCallback: (v) => 'Ambang keluar jalur ${v.round()} meter',
+              onChanged: (v) => onChanged(v.round()),
+            ),
+          ),
         ),
+        Text('100 m', style: AppTypography.bodySm),
+      ],
+    ),
+  );
+}
+
+/// Satu opsi dalam daftar pilihan tunggal; tanda centang di kanan untuk yang aktif.
+class _BarisPilihan extends StatelessWidget {
+  const _BarisPilihan({required this.judul, required this.isi, required this.dipilih, required this.onTap});
+
+  final String judul;
+  final String isi;
+  final bool dipilih;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    selected: dipilih,
+    inMutuallyExclusiveGroup: true,
+    child: BarisDaftar(
+      judul: judul,
+      isi: isi,
+      onTap: onTap,
+      akhir: SizedBox(
+        width: 40,
+        child: dipilih ? const Icon(Symbols.check, color: AppColors.navy, size: 22, weight: 600) : null,
       ),
+    ),
+  );
+}
+
+/// Paket peta di perangkat dengan tombol hapus.
+class _BarisPaket extends StatelessWidget {
+  const _BarisPaket({required this.judul, required this.isi, required this.tooltip, required this.onHapus});
+
+  final String judul;
+  final String isi;
+  final String tooltip;
+  final VoidCallback onHapus;
+
+  @override
+  Widget build(BuildContext context) => BarisDaftar(
+    judul: judul,
+    isi: isi,
+    akhir: IconButton(
+      tooltip: tooltip,
+      constraints: const BoxConstraints.tightFor(width: AppSpacing.touch - 8, height: AppSpacing.touch - 8),
+      onPressed: onHapus,
+      icon: const Icon(Symbols.delete, color: AppColors.red, size: 22),
     ),
   );
 }

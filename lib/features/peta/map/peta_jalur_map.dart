@@ -22,7 +22,7 @@ import 'mesin_peta.dart';
 import 'penanda_pendaki.dart';
 import 'penanda_peta.dart';
 import 'peta_mapbox.dart';
-import 'peta_offline_service.dart';
+
 
 /// Perintah kamera dari tombol kontrol di luar peta (berlaku untuk mesin peta mana pun).
 class PetaKontroler {
@@ -473,23 +473,6 @@ mixin PenggerakPeta<T extends ConsumerStatefulWidget> on ConsumerState<T>, Ticke
           },
       ]),
     );
-  }
-
-  /// Batas geser kamera (lat/lon selatan, barat, utara, timur): area paket peta gunung + margin,
-  /// diperluas agar posisi pendaki (mis. masih di kota) tetap bisa dilihat.
-  ({double s, double w, double n, double e}) batasGeser() {
-    final gunung = ref.read(gunungProvider(gunungId));
-    final pusat = gunung?.pusat ?? ref.read(posisiProvider).value?.titik ?? const LatLon(-5.3173, 119.944);
-    const m = radiusPaketDerajat + 0.1; // ≈ 18 km dari puncak
-    var s = pusat.lat - m, n = pusat.lat + m, w = pusat.lon - m, e = pusat.lon + m;
-    final posisi = ref.read(posisiProvider).value?.titik;
-    if (posisi != null) {
-      s = math.min(s, posisi.lat - 0.05);
-      n = math.max(n, posisi.lat + 0.05);
-      w = math.min(w, posisi.lon - 0.05);
-      e = math.max(e, posisi.lon + 0.05);
-    }
-    return (s: s, w: w, n: n, e: e);
   }
 
   /// Titik awal kamera: posisi pendaki, atau pusat gunung.

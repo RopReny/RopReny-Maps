@@ -10,7 +10,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/buttons.dart';
-import '../../../core/widgets/cards.dart';
+import '../../../core/widgets/daftar_grup.dart';
 import '../../../core/widgets/tab_app_bar.dart';
 import '../../navigasi/navigasi_provider.dart';
 import '../../navigasi/sensor_providers.dart';
@@ -71,81 +71,58 @@ class _KompasScreenState extends ConsumerState<KompasScreen> {
     final adaMagnet = kompas.value != null;
     final arah = kompas.value ?? posisi?.arahGerak ?? 0;
     final target = _terkunci ?? nav?.bearingKePos;
-    final labelTarget = _terkunci != null
-        ? 'KUNCI'
-        : nav?.posBerikut?.pos.nama.split(' ').take(2).join(' ').toUpperCase();
+    final labelTarget = _terkunci != null ? 'Kunci' : nav?.posBerikut?.pos.nama.split(' ').take(2).join(' ');
     final selisih = target == null ? null : ((target - arah + 540) % 360) - 180;
 
     return Scaffold(
-      appBar: const BackTitleAppBar(title: 'Kompas Altimeter'),
+      appBar: const BackTitleAppBar(title: 'Kompas'),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.page, 12, AppSpacing.page, AppSpacing.lg),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, AppSpacing.xl),
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Spacer(),
-              Flexible(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: adaMagnet ? AppColors.green.withValues(alpha: 0.2) : AppColors.orangeSoft,
-                        borderRadius: AppRadius.pill,
-                      ),
-                      child: Text(
-                        adaMagnet ? 'MAGNETOMETER AKTIF' : 'TANPA MAGNETOMETER',
-                        style: AppTypography.labelMd.c(AppColors.ink),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      adaMagnet ? 'Utara magnetik' : 'Memakai arah gerak GPS (berjalanlah)',
-                      textAlign: TextAlign.end,
-                      style: AppTypography.bodySm.w(500),
-                    ),
-                  ],
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: adaMagnet ? AppColors.green : AppColors.orangeInk,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  adaMagnet ? 'Magnetometer aktif · utara magnetik' : 'Tanpa magnetometer · arah dari gerak GPS',
+                  style: AppTypography.bodyMd.w(500).c(AppColors.inkVariant),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          if (target != null)
-            Center(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                decoration: BoxDecoration(
-                  color: AppColors.orangeSoft.withValues(alpha: 0.75),
-                  borderRadius: AppRadius.pill,
+          if (target != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              children: [
+                Transform.rotate(
+                  angle: (selisih ?? 0) * math.pi / 180,
+                  child: const Icon(Symbols.navigation, color: AppColors.orangeInk, size: 18),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Transform.rotate(
-                      angle: (selisih ?? 0) * math.pi / 180,
-                      child: const Icon(Symbols.navigation, color: AppColors.orangeInk, size: 20),
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        _terkunci != null
-                            ? 'Azimut terkunci ${_terkunci!.round()}° ${arahMataAngin(_terkunci!, singkat: true)}'
-                            : 'Target: ${nav!.posBerikut!.pos.nama} (${target.round()}° • '
-                                  '${Fmt.km(nav.jarakKePosM! / 1000)})',
-                        textAlign: TextAlign.center,
-                        style: AppTypography.labelMd.copyWith(fontSize: 13, color: AppColors.ink, letterSpacing: 0),
-                      ),
-                    ),
-                  ],
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    _terkunci != null
+                        ? 'Azimut terkunci ${_terkunci!.round()}° ${arahMataAngin(_terkunci!, singkat: true)}'
+                        : 'Target: ${nav!.posBerikut!.pos.nama} · ${target.round()}° · '
+                              '${Fmt.km(nav.jarakKePosM! / 1000)}',
+                    style: AppTypography.bodyMd.w(500).c(AppColors.ink),
+                  ),
                 ),
-              ),
+              ],
             ),
-          const SizedBox(height: AppSpacing.md),
+          ],
+          const SizedBox(height: AppSpacing.lg),
           LayoutBuilder(
             builder: (context, c) {
-              final ukuran = Size.square(math.min(c.maxWidth, 360));
+              final ukuran = Size.square(math.min(c.maxWidth, 340));
               return Center(
                 child: Semantics(
                   label: 'Kompas. Arah ${arah.round()} derajat ${arahMataAngin(arah)}.',
@@ -159,127 +136,72 @@ class _KompasScreenState extends ConsumerState<KompasScreen> {
           ),
           const SizedBox(height: AppSpacing.md),
           Center(
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(text: '${arah.round()}°', style: AppTypography.displayLg.copyWith(fontSize: 44)),
-                  TextSpan(
-                    text: '  ${arahMataAngin(arah).toUpperCase()} (${arahMataAngin(arah, singkat: true)})',
-                    style: AppTypography.headlineSm.copyWith(color: AppColors.orange, fontSize: 20),
-                  ),
-                ],
-              ),
+            child: Text(
+              '${arah.round()}°',
+              style: AppTypography.displayLg.copyWith(fontSize: 48, color: AppColors.ink),
             ),
           ),
-          if (selisih != null) ...[
-            const SizedBox(height: 4),
+          Center(
+            child: Text(
+              '${arahMataAngin(arah)} (${arahMataAngin(arah, singkat: true)})',
+              style: AppTypography.bodyLg.w(500).c(AppColors.inkVariant),
+            ),
+          ),
+          if (selisih != null)
             Center(
               child: Text(
                 selisih.abs() < 8
                     ? 'Tepat di arah tujuan'
                     : 'Putar ${selisih > 0 ? 'ke kanan' : 'ke kiri'} ${selisih.abs().round()}°',
-                style: AppTypography.labelMd.copyWith(
-                  color: selisih.abs() < 8 ? AppColors.green : AppColors.inkVariant,
-                  letterSpacing: 0.3,
-                ),
+                style: AppTypography.bodyMd.w(600).c(selisih.abs() < 8 ? AppColors.green : AppColors.orangeInk),
               ),
             ),
-          ],
           const SizedBox(height: AppSpacing.lg),
           Row(
             children: [
               Expanded(
                 child: SizedBox(
-                  height: 64,
-                  child: FilledButton.icon(
+                  height: AppSpacing.touch,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(textStyle: AppTypography.bodyMd.w(600)),
                     onPressed: () {
                       HapticFeedback.selectionClick();
                       setState(() => _terkunci = _terkunci == null ? arah : null);
                     },
-                    icon: Icon(_terkunci != null ? Symbols.lock : Symbols.lock_open),
-                    label: Text(_terkunci != null ? 'Buka Kunci' : 'Kunci Azimut'),
+                    child: Text(_terkunci != null ? 'Buka Kunci' : 'Kunci Azimut'),
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.sm),
               Expanded(
-                child: SizedBox(
-                  height: 64,
-                  child: SoftButton(label: 'Kalibrasi (Gaya 8)', icon: Symbols.sync, onPressed: _kalibrasi),
-                ),
+                child: SoftButton(label: 'Kalibrasi (Gaya 8)', expand: true, onPressed: _kalibrasi),
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.lg),
-          TwoColumnGrid(
+          const LabelSeksi('Sensor'),
+          GrupDaftar(
             children: [
-              MetricTile(
-                large: true,
-                icon: Symbols.altitude,
-                label: 'Elevasi',
-                value: tinggi.meter == null ? '--' : Fmt.ribuan(tinggi.meter!.round()),
-                unit: 'mdpl',
-                caption: 'Sumber: ${tinggi.sumber}',
-                color: AppColors.card,
+              DeretAngka(
+                item: [
+                  ('Elevasi', tinggi.meter == null ? '--' : Fmt.ribuan(tinggi.meter!.round()), 'mdpl'),
+                  ('Tekanan udara', tekanan == null ? '--' : tekanan.toStringAsFixed(0), 'hPa'),
+                  ('Akurasi GPS', posisi == null ? '--' : '±${posisi.akurasi.round()}', 'm'),
+                ],
               ),
-              MetricTile(
-                large: true,
-                icon: Symbols.compress,
-                label: 'Tekanan Udara',
-                value: tekanan == null ? '--' : tekanan.toStringAsFixed(0),
-                unit: 'hPa',
-                caption: tekanan == null ? 'Ponsel tanpa barometer' : 'Turun cepat = cuaca memburuk',
-                captionColor: tekanan == null ? null : AppColors.orangeInk,
-                color: AppColors.card,
-              ),
-              _KoordinatTile(teks: posisi == null ? '--' : formatKoordinat(posisi.titik, format), format: format.label),
-              MetricTile(
-                large: true,
-                icon: Symbols.my_location,
-                label: 'Akurasi GPS',
-                value: posisi == null ? '--' : '±${posisi.akurasi.round()}',
-                unit: 'm',
-                caption: posisi == null
-                    ? 'Mencari satelit…'
-                    : (posisi.akurasi <= 10 ? 'Presisi tinggi' : 'Presisi sedang'),
-                color: AppColors.card,
+              BarisNilai(
+                label: 'Koordinat (${format.label})',
+                nilai: posisi == null ? '--' : formatKoordinat(posisi.titik, format),
               ),
             ],
+          ),
+          CatatanGrup(
+            [
+              'Sumber ketinggian: ${tinggi.sumber}.',
+              if (tekanan != null) 'Tekanan yang turun cepat menandakan cuaca memburuk.' else 'Ponsel tanpa barometer.',
+            ].join(' '),
           ),
         ],
       ),
     );
   }
-}
-
-class _KoordinatTile extends StatelessWidget {
-  const _KoordinatTile({required this.teks, required this.format});
-
-  final String teks;
-  final String format;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: AppColors.card,
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      border: Border.all(color: AppColors.border),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(child: Text('KOORDINAT', style: AppTypography.labelSm)),
-            const Icon(Symbols.location_on, size: 18, color: AppColors.navy),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Text(teks, style: AppTypography.telemetrySm.copyWith(fontSize: 15, color: AppColors.ink)),
-        const SizedBox(height: 4),
-        Text('Format $format (WGS84)', style: AppTypography.bodySm),
-      ],
-    ),
-  );
 }

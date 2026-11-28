@@ -53,20 +53,7 @@ class _PetaMapboxState extends ConsumerState<PetaMapbox>
     // Kompas & skala bawaan disembunyikan (aplikasi punya kompas sendiri); logo & atribusi Mapbox tetap tampil.
     await m.scaleBar.updateSettings(mb.ScaleBarSettings(enabled: false));
     await m.compass.updateSettings(mb.CompassSettings(enabled: false));
-    final b = batasGeser();
-    await m.setBounds(
-      mb.CameraBoundsOptions(
-        bounds: mb.CoordinateBounds(
-          southwest: mb.Point(coordinates: mb.Position(b.w, b.s)),
-          northeast: mb.Point(coordinates: mb.Position(b.e, b.n)),
-          infiniteBounds: false,
-        ),
-        minZoom: 8,
-        maxZoom: 18,
-        // Satelit datar tetap dilihat dari atas; kemiringan hanya untuk mode 3D.
-        maxPitch: widget.tigaDimensi ? 85 : 0,
-      ),
-    );
+    await m.setBounds(batasKameraIndonesia(tigaDimensi: widget.tigaDimensi));
   }
 
   Future<void> _gayaSiap() async {

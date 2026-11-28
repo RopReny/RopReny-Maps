@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -7,7 +6,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/format.dart';
 import '../../../data/models/jalur.dart';
 
-/// Daftar pos berurutan dengan garis waktu vertikal (layar 06).
+/// Daftar pos berurutan dengan garis waktu tipis (layar 06): titik kecil + garis di kiri, teks tanpa kartu.
 class PosTimeline extends StatelessWidget {
   const PosTimeline({super.key, required this.pos});
 
@@ -23,28 +22,21 @@ class PosTimeline extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SizedBox(
-                  width: 44,
+                  width: 20,
                   child: Stack(
                     alignment: Alignment.topCenter,
                     children: [
-                      Positioned(
-                        top: i == 0 ? 22 : 0,
-                        bottom: i == pos.length - 1 ? null : 0,
-                        height: i == pos.length - 1 ? 22 : null,
-                        child: Container(width: 2, color: AppColors.border),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: _PosIcon(jenis: p.jenis),
-                      ),
+                      if (i < pos.length - 1)
+                        Positioned(top: 14, bottom: 0, child: Container(width: 2, color: AppColors.border)),
+                      _Titik(jenis: p.jenis),
                     ],
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                    child: _PosCard(pos: p),
+                    padding: const EdgeInsets.only(bottom: AppSpacing.md + 4),
+                    child: _IsiPos(pos: p),
                   ),
                 ),
               ],
@@ -55,102 +47,71 @@ class PosTimeline extends StatelessWidget {
   }
 }
 
-class _PosIcon extends StatelessWidget {
-  const _PosIcon({required this.jenis});
+class _Titik extends StatelessWidget {
+  const _Titik({required this.jenis});
 
   final JenisPos jenis;
 
   @override
   Widget build(BuildContext context) {
-    final (icon, bg, fg) = switch (jenis) {
-      JenisPos.basecamp => (Symbols.roofing, AppColors.navy, AppColors.white),
-      JenisPos.pos => (Symbols.forest, AppColors.surfaceHigh, AppColors.navy),
-      JenisPos.sumberAir => (Symbols.water_drop, AppColors.orange, AppColors.white),
-      JenisPos.persimpangan => (Symbols.alt_route, AppColors.surfaceHigh, AppColors.navy),
-      JenisPos.titikTemu => (Symbols.hub, AppColors.navy, AppColors.white),
-      JenisPos.puncak => (Symbols.flag, AppColors.red, AppColors.white),
-      JenisPos.camp => (Symbols.camping, AppColors.earth, AppColors.white),
-      JenisPos.shelter => (Symbols.cottage, AppColors.surfaceHigh, AppColors.navy),
-      JenisPos.sinyal => (Symbols.signal_cellular_alt, AppColors.surfaceHigh, AppColors.green),
-      JenisPos.bahaya => (Symbols.warning, AppColors.red, AppColors.white),
-      JenisPos.pemandangan => (Symbols.photo_camera, AppColors.surfaceHigh, AppColors.navy),
+    final (warna, penuh) = switch (jenis) {
+      JenisPos.basecamp => (AppColors.navy, true),
+      JenisPos.puncak => (AppColors.red, true),
+      JenisPos.sumberAir => (AppColors.water, true),
+      JenisPos.bahaya => (AppColors.red, false),
+      JenisPos.titikTemu || JenisPos.persimpangan => (AppColors.navy, false),
+      _ => (AppColors.outlineVariant, false),
     };
     return Container(
-      width: 40,
-      height: 40,
+      width: 12,
+      height: 12,
+      margin: const EdgeInsets.only(top: 5),
       decoration: BoxDecoration(
-        color: bg,
+        color: penuh ? warna : AppColors.white,
         shape: BoxShape.circle,
-        border: Border.all(color: AppColors.white, width: 3),
+        border: Border.all(color: warna, width: 2),
       ),
-      child: Icon(icon, color: fg, size: 20, fill: 1),
     );
   }
 }
 
-class _PosCard extends StatelessWidget {
-  const _PosCard({required this.pos});
+class _IsiPos extends StatelessWidget {
+  const _IsiPos({required this.pos});
 
   final PosPendakian pos;
 
   @override
   Widget build(BuildContext context) {
     final puncak = pos.jenis == JenisPos.puncak;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: AppRadius.card,
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: Text(pos.nama, style: AppTypography.titleMd)),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: puncak ? AppColors.navy : AppColors.surfaceHigh,
-                  borderRadius: AppRadius.pill,
-                ),
-                child: Text(
-                  Fmt.mdpl(pos.elevasi),
-                  style: AppTypography.labelMd.copyWith(
-                    fontSize: 12,
-                    letterSpacing: 0,
-                    color: puncak ? AppColors.white : AppColors.inkVariant,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (pos.subjudul != null) ...[
-            const SizedBox(height: 2),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: Text(pos.nama, style: AppTypography.bodyLg.w(puncak ? 600 : 500).c(AppColors.ink))),
+            const SizedBox(width: AppSpacing.sm),
             Text(
-              pos.subjudul!,
-              style: AppTypography.labelMd.copyWith(
-                letterSpacing: 0,
-                color: puncak ? AppColors.red : AppColors.orangeInk,
+              Fmt.mdpl(pos.elevasi),
+              style: AppTypography.bodyMd.c(AppColors.telemetryGray).copyWith(
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
           ],
+        ),
+        if (pos.subjudul != null) Text(pos.subjudul!, style: AppTypography.bodyMd.w(500).c(AppColors.inkVariant)),
+        const SizedBox(height: 2),
+        Text(pos.deskripsi, style: AppTypography.bodyMd.copyWith(height: 1.45)),
+        if (pos.tags.isNotEmpty) ...[
           const SizedBox(height: 6),
-          Text(pos.deskripsi, style: AppTypography.bodyMd.copyWith(height: 1.45)),
-          if (pos.tags.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Wrap(spacing: 6, runSpacing: 6, children: [for (final t in pos.tags) _Tag(tag: t)]),
-          ],
+          Wrap(spacing: 12, runSpacing: 4, children: [for (final t in pos.tags) _Tag(tag: t)]),
         ],
-      ),
+      ],
     );
   }
 }
 
+/// Keterangan pos: titik berwarna sesuai nada + teks (bukan pil berwarna).
 class _Tag extends StatelessWidget {
   const _Tag({required this.tag});
 
@@ -158,27 +119,19 @@ class _Tag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (bg, fg) = switch (tag.nada) {
-      NadaTag.hati => (AppColors.orangeSoft, AppColors.orangeInk),
-      NadaTag.sukses => (AppColors.greenSoft, AppColors.green),
-      NadaTag.info => (AppColors.navySoft, AppColors.navy),
-      NadaTag.netral => (AppColors.white, AppColors.inkVariant),
+    final warna = switch (tag.nada) {
+      NadaTag.hati => AppColors.orangeInk,
+      NadaTag.sukses => AppColors.green,
+      NadaTag.info => AppColors.navy,
+      NadaTag.netral => AppColors.outline,
     };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(6),
-        border: tag.nada == NadaTag.netral ? Border.all(color: AppColors.border) : null,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(tag.ikon, size: 14, color: fg),
-          const SizedBox(width: 4),
-          Text(tag.label, style: AppTypography.labelMd.copyWith(fontSize: 12, letterSpacing: 0, color: fg)),
-        ],
-      ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(width: 6, height: 6, decoration: BoxDecoration(color: warna, shape: BoxShape.circle)),
+        const SizedBox(width: 6),
+        Text(tag.label, style: AppTypography.bodySm.w(500).c(AppColors.inkVariant)),
+      ],
     );
   }
 }

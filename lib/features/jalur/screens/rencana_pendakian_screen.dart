@@ -13,6 +13,7 @@ import '../../../core/widgets/bottom_action_bar.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/cards.dart';
 import '../../../core/widgets/chips.dart';
+import '../../../core/widgets/daftar_grup.dart';
 import '../../../core/widgets/elevation_chart.dart';
 import '../../../data/models/jalur.dart';
 import '../../../data/providers.dart';
@@ -68,17 +69,17 @@ class _RencanaPendakianScreenState extends ConsumerState<RencanaPendakianScreen>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(naik ? 'Naik lewat' : 'Turun lewat', style: AppTypography.headlineSm),
+              Text(naik ? 'Naik lewat' : 'Turun lewat', style: AppTypography.headlineSm.c(AppColors.ink)),
               const SizedBox(height: 12),
               for (final j in jalur)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   minTileHeight: AppSpacing.touch,
-                  leading: TrailDot(kode: j.kode, size: 32),
-                  title: Text(j.basecamp.nama, style: AppTypography.titleMd),
-                  subtitle: Text('${Fmt.km(j.jarakKm)} · ${j.waktu} jam naik'),
+                  leading: TrailDot(kode: j.kode, size: 24),
+                  title: Text(j.basecamp.nama, style: AppTypography.bodyLg.w(500).c(AppColors.ink)),
+                  subtitle: Text('${Fmt.km(j.jarakKm)} · ${j.waktu} jam naik', style: AppTypography.bodyMd),
                   trailing: (naik ? _naikId : _turunId) == j.id
-                      ? const Icon(Symbols.check_circle, color: AppColors.navy, fill: 1)
+                      ? const Icon(Symbols.check, color: AppColors.navy, weight: 600)
                       : null,
                   onTap: () => Navigator.pop(context, j.id),
                 ),
@@ -122,7 +123,6 @@ class _RencanaPendakianScreenState extends ConsumerState<RencanaPendakianScreen>
         .fold<PosPendakian?>(null, (a, b) => a == null || b.elevasi > a.elevasi ? b : a);
 
     return Scaffold(
-      backgroundColor: AppColors.white,
       appBar: DetailAppBar(
         title: 'Rencana Pendakian',
         onShare: () => bagikanTeks(
@@ -131,164 +131,64 @@ class _RencanaPendakianScreenState extends ConsumerState<RencanaPendakianScreen>
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.md, AppSpacing.page, AppSpacing.lg),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.lg, AppSpacing.page, AppSpacing.xl),
         children: [
-          const EyebrowLabel(text: 'Rute Lintas Jalur (Traverse)', icon: Symbols.alt_route),
-          const SizedBox(height: 8),
-          Text('Rencana Lintas Jalur', style: AppTypography.headlineMd),
-          const SizedBox(height: 4),
-          Text(
-            'Atur rute naik dan rute turun yang berbeda untuk ekspedisi pendakian optimal.',
-            style: AppTypography.bodyMd,
+          Text(lintas ? 'Lintas jalur' : 'Naik & turun jalur sama', style: AppTypography.headlineMd.c(AppColors.ink)),
+          Text(gunung.nama, style: AppTypography.bodyMd.c(AppColors.telemetryGray)),
+          const LabelSeksi('Rute'),
+          GrupDaftar(
+            children: [
+              _BarisTitik(label: 'Naik lewat', jalur: naik, onTap: () => _pilihJalur(naik: true)),
+              _BarisTitik(label: 'Turun lewat', jalur: turun, onTap: () => _pilihJalur(naik: false)),
+            ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          AppCard(
-            child: Column(
-              children: [
-                _TitikCard(
-                  label: 'Naik Lewat (Titik Awal)',
-                  jalur: naik,
-                  naik: true,
-                  onTap: () => _pilihJalur(naik: true),
-                ),
-                SizedBox(
-                  height: 52,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      const Divider(),
-                      Material(
-                        color: AppColors.white,
-                        shape: const CircleBorder(side: BorderSide(color: AppColors.border)),
-                        elevation: 0,
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: _tukar,
-                          child: SizedBox(
-                            width: AppSpacing.touch,
-                            height: AppSpacing.touch,
-                            child: AnimatedRotation(
-                              turns: _putar,
-                              duration: const Duration(milliseconds: 300),
-                              child: const Icon(
-                                Symbols.swap_vert,
-                                color: AppColors.navy,
-                                semanticLabel: 'Tukar naik dan turun',
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                _TitikCard(
-                  label: 'Turun Lewat (Titik Akhir)',
-                  jalur: turun,
-                  naik: false,
-                  onTap: () => _pilihJalur(naik: false),
-                ),
-              ],
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              style: TextButton.styleFrom(foregroundColor: AppColors.navy),
+              onPressed: _tukar,
+              icon: AnimatedRotation(
+                turns: _putar,
+                duration: const Duration(milliseconds: 300),
+                child: const Icon(Symbols.swap_vert, size: 20),
+              ),
+              label: const Text('Tukar naik & turun'),
             ),
           ),
-          const SizedBox(height: AppSpacing.md),
-          _SkemaProfilCard(naik: naik, turun: turun),
-          const SizedBox(height: AppSpacing.md),
           if (lintas) _PeringatanBasecamp(naik: naik, turun: turun),
-          if (lintas) const SizedBox(height: AppSpacing.lg),
-          Row(
+          const LabelSeksi('Profil lintasan'),
+          _SkemaProfil(naik: naik, turun: turun),
+          const LabelSeksi('Ringkasan'),
+          GrupDaftar(
             children: [
-              Expanded(
-                child: Text('Ringkasan Ekspedisi ${lintas ? 'Lintas Jalur' : ''}', style: AppTypography.headlineSm),
+              DeretAngka(
+                item: [
+                  ('Total jarak', Fmt.desimal(naik.jarakKm + turun.jarakKm), 'km'),
+                  ('Estimasi waktu', '$waktuMin–$waktuMax', 'jam'),
+                ],
               ),
-              StatusChip(label: '${gunung.nama.replaceFirst('Gunung ', '')} ${lintas ? 'Traverse' : 'PP'}'),
-            ],
-          ),
-          const SizedBox(height: 12),
-          TwoColumnGrid(
-            children: [
-              MetricTile(
-                large: true,
-                icon: Symbols.straighten,
-                label: 'Total Jarak',
-                value: Fmt.desimal(naik.jarakKm + turun.jarakKm),
-                caption: 'Kilometer (${lintas ? 'Lintas' : 'PP'})',
-                color: AppColors.card,
-              ),
-              MetricTile(
-                large: true,
-                icon: Symbols.schedule,
-                label: 'Estimasi Waktu',
-                value: '$waktuMin–$waktuMax Jam',
-                caption: waktuMax > 12 ? 'Rekomendasi 2D1N' : 'Bisa tektok 1 hari',
-                color: AppColors.card,
-              ),
-              MetricTile(
-                large: true,
-                icon: Symbols.landscape,
-                label: 'Titik Tertinggi',
-                value: Fmt.ribuan(gunung.ketinggian),
-                caption: 'mdpl (Puncak Utama)',
-                color: AppColors.card,
-              ),
-              MetricTile(
-                large: true,
-                icon: Symbols.water_drop,
-                label: 'Air Terakhir',
-                value: airTerakhir?.nama.split(' ').take(2).join(' ') ?? '-',
-                caption: airTerakhir == null ? null : '${Fmt.mdpl(airTerakhir.elevasi)} (Mata Air Aktif)',
-                color: AppColors.card,
+              DeretAngka(
+                item: [
+                  ('Titik tertinggi', Fmt.ribuan(gunung.ketinggian), 'mdpl'),
+                  ('Air terakhir', airTerakhir == null ? '–' : Fmt.ribuan(airTerakhir.elevasi), 'mdpl'),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: BoxDecoration(
-              color: AppColors.greenSoft,
-              borderRadius: AppRadius.card,
-              border: Border.all(color: AppColors.green.withValues(alpha: 0.3)),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: const BoxDecoration(color: AppColors.green, shape: BoxShape.circle),
-                  child: const Icon(Symbols.offline_pin, color: AppColors.white),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        lintas
-                            ? 'Peta Terpadu ${naik.kode} & ${turun.kode} Siap Offline'
-                            : 'Peta Jalur ${naik.kode} Siap Offline',
-                        style: AppTypography.titleMd.c(AppColors.green),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Peta & jalur tersimpan (${gunung.ukuranPaketMb} MB)',
-                        style: AppTypography.bodyMd.c(AppColors.ink),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+          CatatanGrup(
+            [
+              waktuMax > 12 ? 'Disarankan 2 hari 1 malam.' : 'Bisa tektok dalam 1 hari.',
+              if (airTerakhir != null) 'Air terakhir di ${airTerakhir.nama}.',
+              gunung.siapOffline
+                  ? 'Peta tersimpan offline (${gunung.ukuranPaketMb} MB).'
+                  : 'Peta belum diunduh — unduh sebelum berangkat.',
+            ].join(' '),
           ),
         ],
       ),
       bottomNavigationBar: BottomActionBar(
         footnote: 'Rute akan dipakai di layar Peta Navigasi.',
-        child: PrimaryButton(
-          label: 'Simpan & Mulai Navigasi',
-          leadingIcon: Symbols.navigation,
-          trailingIcon: Symbols.arrow_forward,
-          onPressed: _simpan,
-        ),
+        child: PrimaryButton(label: 'Simpan & Mulai Navigasi', onPressed: _simpan),
       ),
     );
   }
@@ -299,73 +199,25 @@ class _RencanaPendakianScreenState extends ConsumerState<RencanaPendakianScreen>
   }
 }
 
-class _TitikCard extends StatelessWidget {
-  const _TitikCard({required this.label, required this.jalur, required this.naik, required this.onTap});
+class _BarisTitik extends StatelessWidget {
+  const _BarisTitik({required this.label, required this.jalur, required this.onTap});
 
   final String label;
   final Jalur jalur;
-  final bool naik;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final warna = AppColors.trail(jalur.kode);
-    return AppCard.white(
-      onTap: onTap,
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(color: warna, shape: BoxShape.circle),
-              ),
-              const SizedBox(width: 8),
-              Expanded(child: Text(label.toUpperCase(), style: AppTypography.labelSm.c(AppColors.inkVariant))),
-              TrailBadge(kode: jalur.kode, compact: true),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: warna.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                ),
-                child: Icon(naik ? Symbols.hiking : Symbols.downhill_skiing, color: warna),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(jalur.basecamp.nama, style: AppTypography.titleMd.copyWith(fontSize: 17)),
-                    Text(
-                      jalur.basecamp.alamat,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.bodyMd,
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(Symbols.unfold_more, color: AppColors.inkVariant, size: 20),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => BarisDaftar(
+    awal: TrailDot(kode: jalur.kode, size: 24),
+    judul: '$label ${jalur.nama}',
+    isi: jalur.basecamp.alamat,
+    akhir: const Icon(Symbols.unfold_more, color: AppColors.outline, size: 20),
+    onTap: onTap,
+  );
 }
 
-class _SkemaProfilCard extends StatelessWidget {
-  const _SkemaProfilCard({required this.naik, required this.turun});
+class _SkemaProfil extends StatelessWidget {
+  const _SkemaProfil({required this.naik, required this.turun});
 
   final Jalur naik;
   final Jalur turun;
@@ -379,71 +231,60 @@ class _SkemaProfilCard extends StatelessWidget {
     ];
     final minEl = [naik.profil.first.elevasi, turun.profil.first.elevasi].reduce((a, b) => a < b ? a : b);
     final puncak = naik.profil.last.elevasi;
-    final warnaTurun = AppColors.orange;
+    final warnaNaik = AppColors.trail(naik.kode);
+    final warnaTurun = naik.kode == turun.kode ? AppColors.orange : AppColors.trail(turun.kode);
+    final kecil = AppTypography.bodySm.c(AppColors.telemetryGray);
 
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return GrupDaftar(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Symbols.insights, color: AppColors.navy),
-              const SizedBox(width: 8),
-              Expanded(child: Text('Skema Profil Lintasan', style: AppTypography.headlineSm)),
-              Text('Elevasi ${Fmt.ribuan(minEl)}m → ${Fmt.ribuan(puncak)}m', style: AppTypography.bodySm),
+              Row(
+                children: [
+                  _Legenda(warna: warnaNaik, teks: 'Naik'),
+                  const SizedBox(width: 16),
+                  _Legenda(warna: warnaTurun, teks: 'Turun', putus: true),
+                  const Spacer(),
+                  Text('${Fmt.ribuan(minEl)} → ${Fmt.ribuan(puncak)} m', style: kecil),
+                ],
+              ),
+              const SizedBox(height: 8),
+              ElevationChart(
+                height: 140,
+                minY: minEl - 80,
+                maxY: puncak + 60,
+                series: [
+                  ElevationSeries(
+                    points: naikPts,
+                    color: warnaNaik,
+                    fill: true,
+                    markers: [ElevationMarker(0, warnaNaik), ElevationMarker(naikPts.length - 1, warnaNaik)],
+                  ),
+                  ElevationSeries(
+                    points: turunPts,
+                    color: warnaTurun,
+                    dashed: true,
+                    fill: true,
+                    markers: [ElevationMarker(turunPts.length - 1, warnaTurun)],
+                  ),
+                ],
+              ),
+              Row(
+                children: [
+                  Text(naik.nama, style: kecil),
+                  const Spacer(),
+                  Text('Puncak', style: kecil),
+                  const Spacer(),
+                  Text(turun.nama, style: kecil),
+                ],
+              ),
             ],
           ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.fromLTRB(10, 10, 10, 6),
-            decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(AppRadius.md)),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    _Legenda(warna: AppColors.trail(naik.kode), teks: 'Naik: Jalur ${naik.kode} (Solid)'),
-                    const SizedBox(width: 12),
-                    _Legenda(warna: warnaTurun, teks: 'Turun: Jalur ${turun.kode} (Putus-putus)', putus: true),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                ElevationChart(
-                  height: 140,
-                  minY: minEl - 80,
-                  maxY: puncak + 60,
-                  series: [
-                    ElevationSeries(
-                      points: naikPts,
-                      color: AppColors.trail(naik.kode),
-                      fill: true,
-                      markers: [
-                        ElevationMarker(0, AppColors.trail(naik.kode)),
-                        ElevationMarker(naikPts.length - 1, AppColors.trail(naik.kode)),
-                      ],
-                    ),
-                    ElevationSeries(
-                      points: turunPts,
-                      color: warnaTurun,
-                      dashed: true,
-                      fill: true,
-                      markers: [ElevationMarker(turunPts.length - 1, warnaTurun)],
-                    ),
-                  ],
-                ),
-                Row(
-                  children: [
-                    Text(naik.nama, style: AppTypography.bodySm.copyWith(fontSize: 12, color: AppColors.ink)),
-                    const Spacer(),
-                    Text('Puncak (${Fmt.ribuan(puncak)}m)', style: AppTypography.bodySm.copyWith(fontSize: 12)),
-                    const Spacer(),
-                    Text(turun.nama, style: AppTypography.bodySm.copyWith(fontSize: 12, color: AppColors.ink)),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -457,24 +298,17 @@ class _Legenda extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Flexible(
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 14,
-            height: 3,
-            decoration: BoxDecoration(
-              color: putus ? null : warna,
-              border: putus ? Border(top: BorderSide(color: warna, width: 3)) : null,
-            ),
-          ),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(teks, overflow: TextOverflow.ellipsis, style: AppTypography.bodySm.copyWith(fontSize: 12)),
-          ),
-        ],
-      ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (putus)
+          for (var k = 0; k < 3; k++)
+            Container(width: 4, height: 3, margin: const EdgeInsets.only(right: 2), color: warna)
+        else
+          Container(width: 16, height: 3, color: warna),
+        const SizedBox(width: 6),
+        Text(teks, style: AppTypography.bodySm.c(AppColors.inkVariant)),
+      ],
     );
   }
 }
@@ -487,57 +321,14 @@ class _PeringatanBasecamp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.orangeSoft.withValues(alpha: 0.6),
-        borderRadius: AppRadius.card,
-        border: Border.all(color: AppColors.orange.withValues(alpha: 0.35)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: const BoxDecoration(color: AppColors.orange, shape: BoxShape.circle),
-            child: const Icon(Symbols.warning, color: AppColors.white),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Perhatian: Finish di Basecamp Berbeda!', style: AppTypography.titleMd.copyWith(fontSize: 17)),
-                const SizedBox(height: 6),
-                Text.rich(
-                  TextSpan(
-                    style: AppTypography.bodyMd.c(AppColors.orangeInk),
-                    children: [
-                      TextSpan(text: 'Basecamp ${turun.nama} berjarak '),
-                      TextSpan(text: '±38 km jalan darat', style: AppTypography.bodyMd.w(700).c(AppColors.orangeInk)),
-                      TextSpan(
-                        text:
-                            ' dari Basecamp awal ${naik.nama}. Pastikan transportasi jemputan telah dikoordinasikan sebelumnya.',
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                SoftButton(
-                  label: 'Kontak Carter / Ojek Lokal Basecamp',
-                  icon: Symbols.local_taxi,
-                  expand: true,
-                  foreground: AppColors.orangeInk,
-                  background: AppColors.white,
-                  onPressed: () => ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(const SnackBar(content: Text('Daftar kontak basecamp tersedia di layar Darurat.'))),
-                ),
-              ],
-            ),
-          ),
-        ],
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      child: InfoBanner(
+        ikon: Symbols.warning,
+        judul: 'Turun di basecamp berbeda',
+        isi:
+            'Kamu mulai di basecamp ${naik.basecamp.nama} dan selesai di ${turun.basecamp.nama}. '
+            'Atur jemputan atau transportasi pulang sebelum berangkat. Kontak basecamp ada di layar Darurat.',
       ),
     );
   }

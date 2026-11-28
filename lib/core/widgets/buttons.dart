@@ -4,7 +4,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 
-/// Tombol aksi utama: navy, tinggi 56, sudut 16.
+/// Tombol aksi utama: navy, tinggi 56, tanpa bayangan.
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({
     super.key,
@@ -28,36 +28,30 @@ class PrimaryButton extends StatelessWidget {
     return SizedBox(
       width: double.infinity,
       height: height,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: AppRadius.button,
-          boxShadow: [BoxShadow(color: color.withValues(alpha: 0.18), blurRadius: 16, offset: const Offset(0, 6))],
-        ),
-        child: FilledButton(
-          onPressed: onPressed,
-          style: FilledButton.styleFrom(backgroundColor: color),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (leadingIcon != null) ...[Icon(leadingIcon, size: 22), const SizedBox(width: 12)],
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.headlineSm.c(AppColors.white),
-                ),
+      child: FilledButton(
+        onPressed: onPressed,
+        style: FilledButton.styleFrom(backgroundColor: color),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (leadingIcon != null) ...[Icon(leadingIcon, size: 20), const SizedBox(width: 10)],
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.bodyLg.w(600).c(AppColors.white),
               ),
-              if (trailingIcon != null) ...[const SizedBox(width: 10), Icon(trailingIcon, size: 22)],
-            ],
-          ),
+            ),
+            if (trailingIcon != null) ...[const SizedBox(width: 10), Icon(trailingIcon, size: 20)],
+          ],
         ),
       ),
     );
   }
 }
 
-/// Tombol sekunder abu-abu (mis. "Perbarui Peta", "Unduh (52 MB)").
+/// Tombol sekunder: putih bergaris tipis (mis. "Perbarui Peta", "Unduh (52 MB)").
 class SoftButton extends StatelessWidget {
   const SoftButton({
     super.key,
@@ -67,7 +61,7 @@ class SoftButton extends StatelessWidget {
     this.trailingIcon,
     this.expand = false,
     this.foreground = AppColors.navy,
-    this.background = AppColors.surfaceHigh,
+    this.background = AppColors.white,
   });
 
   final String label;
@@ -82,7 +76,10 @@ class SoftButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final child = Material(
       color: background,
-      borderRadius: AppRadius.button,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadius.button,
+        side: BorderSide(color: background == AppColors.white ? AppColors.border : Colors.transparent),
+      ),
       child: InkWell(
         onTap: onPressed,
         borderRadius: AppRadius.button,
@@ -92,14 +89,16 @@ class SoftButton extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Row(
               mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-              mainAxisAlignment: expand ? MainAxisAlignment.spaceBetween : MainAxisAlignment.center,
+              mainAxisAlignment: expand && trailingIcon != null
+                  ? MainAxisAlignment.spaceBetween
+                  : MainAxisAlignment.center,
               children: [
                 if (icon != null) ...[Icon(icon, size: 20, color: foreground), const SizedBox(width: 8)],
                 Flexible(
-                  fit: expand ? FlexFit.tight : FlexFit.loose,
+                  fit: expand && trailingIcon != null ? FlexFit.tight : FlexFit.loose,
                   child: Text(
                     label,
-                    style: AppTypography.labelMd.copyWith(fontSize: 13, color: foreground, letterSpacing: 0.2),
+                    style: AppTypography.bodyMd.w(600).c(foreground),
                   ),
                 ),
                 if (trailingIcon != null) ...[
@@ -143,7 +142,7 @@ class OutlineRowButton extends StatelessWidget {
             children: [
               Icon(icon, size: 20, color: iconColor ?? AppColors.navy),
               const SizedBox(width: 10),
-              Text(label, style: AppTypography.labelMd.copyWith(fontSize: 14, color: AppColors.navy)),
+              Text(label, style: AppTypography.bodyMd.w(600).c(AppColors.navy)),
             ],
           ),
         ),

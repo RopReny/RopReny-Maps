@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/models/gunung.dart';
@@ -31,6 +29,9 @@ abstract interface class SatelitOfflineService {
   Stream<ProgresUnduh> unduh(Gunung g);
 
   Future<void> hapus(String gunungId);
+
+  /// Hentikan unduhan yang sedang berjalan; [unduh] lalu berakhir dengan galat "dibatalkan".
+  Future<void> batal(String gunungId);
 }
 
 class MapboxSatelitOffline implements SatelitOfflineService {
@@ -54,6 +55,9 @@ class MapboxSatelitOffline implements SatelitOfflineService {
 
   @override
   Future<void> hapus(String gunungId) => hapusPaketMapbox(_idRegion(gunungId));
+
+  @override
+  Future<void> batal(String gunungId) => batalkanUnduhMapbox(_idRegion(gunungId));
 }
 
 final satelitOfflineServiceProvider = Provider<SatelitOfflineService>((ref) => const MapboxSatelitOffline());
@@ -77,17 +81,12 @@ final paketSatelitProvider = NotifierProvider<PaketSatelitNotifier, Map<String, 
 
 /// Unduh / hapus paket peta satelit offline per gunung.
 class PaketSatelitNotifier extends Notifier<Map<String, PaketSatelit>> {
-  final _langganan = <String, StreamSubscription<ProgresUnduh>>{};
+  final _sibuk = <String>{};
 
   SatelitOfflineService get _layanan => ref.read(satelitOfflineServiceProvider);
 
   @override
   Map<String, PaketSatelit> build() {
-    ref.onDispose(() {
-      for (final s in _langganan.values) {
-        s.cancel();
-      }
-    });
     Future.microtask(muatUlang);
     return const {};
   }
@@ -98,48 +97,62 @@ class PaketSatelitNotifier extends Notifier<Map<String, PaketSatelit>> {
     try {
       ada = await _layanan.daftar();
     } catch (_) {
-      ada = {};
+      return;
     }
+    if (!ref.mounted) return;
     state = {
       for (final MapEntry(:key, :value) in state.entries)
-        if (value.mengunduh) key: value,
+        if (_sibuk.contains(key)) key: value,
       for (final MapEntry(:key, :value) in ada.entries)
-        if (!(state[key]?.mengunduh ?? false)) key: PaketSatelit(progres: 1, bytes: value),
+        if (!_sibuk.contains(key)) key: PaketSatelit(progres: 1, bytes: value),
     };
   }
 
   /// Mengunduh paket satelit; mengembalikan pesan galat bila gagal.
   Future<String?> unduh(Gunung g) async {
     if (!_layanan.didukung) return 'Peta satelit offline belum aktif di versi ini.';
-    if (state[g.id]?.mengunduh ?? false) return null;
+    if (!_sibuk.add(g.id)) return 'Paket satelit ini sedang diproses.';
     state = {...state, g.id: const PaketSatelit(mengunduh: true)};
-    final selesai = Completer<String?>();
-    _langganan[g.id] = _layanan
-        .unduh(g)
-        .listen(
-          (p) => state = {...state, g.id: PaketSatelit(progres: p.progres, bytes: p.bytes, mengunduh: p.progres < 1)},
-          onError: (Object e) {
-            state = {...state}..remove(g.id);
-            if (!selesai.isCompleted) {
-              selesai.complete('Unduhan peta satelit gagal. Pastikan ada koneksi internet. ($e)');
-            }
-          },
-          onDone: () async {
-            _langganan.remove(g.id);
-            if (selesai.isCompleted) return;
-            final p = state[g.id];
-            state = {...state, g.id: PaketSatelit(progres: 1, bytes: p?.bytes ?? 0)};
-            selesai.complete(null);
-          },
-        );
-    return selesai.future;
+    try {
+      await for (final p in _layanan.unduh(g)) {
+        if (!ref.mounted) return 'Unduhan terhenti.';
+        state = {...state, g.id: PaketSatelit(progres: p.progres, bytes: p.bytes, mengunduh: true)};
+      }
+      final bytes = (await _layanan.daftar())[g.id];
+      if (bytes == null) throw StateError('Paket belum terkonfirmasi tersimpan.');
+      if (!ref.mounted) return 'Unduhan terhenti.';
+      state = {...state, g.id: PaketSatelit(progres: 1, bytes: bytes)};
+      return null;
+    } catch (e) {
+      if (ref.mounted) state = {...state}..remove(g.id);
+      if (e is UnduhanDibatalkan || _dibatalkan.remove(g.id)) return 'Unduhan peta satelit dibatalkan.';
+      return 'Gagal mengunduh atau memeriksa paket satelit. ($e)';
+    } finally {
+      _sibuk.remove(g.id);
+    }
   }
 
-  Future<void> hapus(String gunungId) async {
-    await _langganan.remove(gunungId)?.cancel();
+  final _dibatalkan = <String>{};
+
+  /// Batalkan unduhan yang sedang berjalan (data setengah jadi ikut dihapus).
+  Future<void> batalkan(String gunungId) async {
+    if (!(state[gunungId]?.mengunduh ?? false)) return;
+    _dibatalkan.add(gunungId);
+    await _layanan.batal(gunungId);
+  }
+
+  Future<String?> hapus(String gunungId) async {
+    if (!_sibuk.add(gunungId)) return 'Tunggu proses paket satelit selesai.';
     try {
-      await _layanan.hapus(gunungId);
-    } catch (_) {}
-    state = {...state}..remove(gunungId);
+      if (_layanan.didukung && (await _layanan.daftar()).containsKey(gunungId)) {
+        await _layanan.hapus(gunungId);
+      }
+      state = {...state}..remove(gunungId);
+      return null;
+    } catch (e) {
+      return 'Gagal menghapus paket satelit. ($e)';
+    } finally {
+      _sibuk.remove(gunungId);
+    }
   }
 }

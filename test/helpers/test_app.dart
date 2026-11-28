@@ -50,6 +50,7 @@ Future<AppUji> pumpApp(
   bool onboardingSelesai = true,
   String? lokasi,
   bool jalurDipilih = true,
+  List<String> paketAwal = const ['bawakaraeng', 'lembah-ramma', 'merbabu', 'latimojong', 'klabat', 'rinjani'],
   FakeAlatSinyal? alatSinyal,
   List<Override> tambahan = const [],
 }) async {
@@ -67,7 +68,7 @@ Future<AppUji> pumpApp(
       lokasiServiceProvider.overrideWithValue(gps),
       kompasServiceProvider.overrideWithValue(FakeKompasService()),
       barometerServiceProvider.overrideWithValue(FakeBarometerService()),
-      petaOfflineServiceProvider.overrideWithValue(FakeOfflineService()),
+      petaOfflineServiceProvider.overrideWithValue(FakeOfflineService(paketAwal)),
       httpClientProvider.overrideWithValue(httpUji()),
       intervalCuacaProvider.overrideWithValue(null),
       tampilkanSplashProvider.overrideWithValue(false),
@@ -90,9 +91,14 @@ Future<AppUji> pumpApp(
   return AppUji(container, gps, db);
 }
 
-/// Menggulir daftar utama sampai [target] terlihat, lalu mengetuknya.
+/// Menggulir daftar utama sampai [target] terlihat (ke bawah, lalu ke atas bila tak ketemu), lalu mengetuknya.
 Future<void> tapSetelahScroll(WidgetTester tester, Finder target) async {
-  await tester.scrollUntilVisible(target, 300, scrollable: find.byType(Scrollable).first);
+  final daftar = find.byType(Scrollable).first;
+  try {
+    await tester.scrollUntilVisible(target, 300, scrollable: daftar, maxScrolls: 40);
+  } on StateError {
+    await tester.scrollUntilVisible(target, -300, scrollable: daftar, maxScrolls: 40);
+  }
   await tester.ensureVisible(target);
   await tester.pumpAndSettle();
   await tester.tap(target);

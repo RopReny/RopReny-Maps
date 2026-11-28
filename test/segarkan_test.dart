@@ -125,7 +125,7 @@ void main() {
       'merbabu',
       reason: 'tetap di Merbabu, bukan kembali ke Bawakaraeng',
     );
-    expect(find.text('Gunung Merbabu (3.145 mdpl)'), findsOneWidget);
+    expect(find.text('Gunung Merbabu'), findsOneWidget);
     expect(find.text('Tambah Jalur Sendiri'), findsOneWidget);
   });
 }

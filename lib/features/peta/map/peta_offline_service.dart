@@ -26,6 +26,9 @@ abstract interface class PetaOfflineService {
 
   Future<void> hapus(String gunungId);
 
+  /// Hentikan unduhan yang sedang berjalan; [unduh] lalu berakhir dengan galat "dibatalkan".
+  Future<void> batal(String gunungId);
+
   /// Menghapus cache tile dari penjelajahan online (bukan paket offline).
   Future<void> bersihkanCache();
 }
@@ -45,6 +48,9 @@ class PetaOfflineTidakTersedia implements PetaOfflineService {
 
   @override
   Future<void> hapus(String gunungId) async {}
+
+  @override
+  Future<void> batal(String gunungId) async {}
 
   @override
   Future<void> bersihkanCache() async {}

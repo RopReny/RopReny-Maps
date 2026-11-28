@@ -54,10 +54,10 @@ class _JenisPetaSheetState extends ConsumerState<JenisPetaSheet> {
     final satelitSiap = paket?.siap ?? false;
     final satelitMb = paket?.mb ?? perkiraanSatelitMb;
     final tagSatelit = !mapboxTersedia
-        ? const StatusChip(label: 'Tidak Tersedia', tone: ChipTone.warning)
+        ? const StatusChip(label: 'Tidak tersedia', tone: ChipTone.warning)
         : satelitSiap
-        ? const StatusChip(label: 'Siap Offline', tone: ChipTone.success, dot: true)
-        : const StatusChip(label: 'Butuh Internet', tone: ChipTone.info);
+        ? const StatusChip(label: 'Siap offline', tone: ChipTone.success)
+        : const StatusChip(label: 'Butuh internet', tone: ChipTone.info);
     final terpakai = ref.watch(penyimpananTerpakaiProvider);
     return Column(
       children: [
@@ -72,23 +72,14 @@ class _JenisPetaSheetState extends ConsumerState<JenisPetaSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            const Icon(Symbols.layers, color: AppColors.navy, size: 22),
-                            const SizedBox(width: 8),
-                            Text('Jenis & Lapisan Peta', style: AppTypography.headlineSm.copyWith(fontSize: 20)),
-                          ],
-                        ),
-                        const SizedBox(height: 2),
-                        Text('Sesuaikan visual peta untuk navigasi offline', style: AppTypography.bodyMd),
+                        Text('Jenis & Lapisan Peta', style: AppTypography.headlineSm.c(AppColors.ink)),
                       ],
                     ),
                   ),
-                  IconButton.filledTonal(
+                  IconButton(
                     tooltip: 'Tutup',
-                    style: IconButton.styleFrom(backgroundColor: AppColors.surfaceHigh),
                     onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Symbols.close),
+                    icon: const Icon(Symbols.close, color: AppColors.inkVariant),
                   ),
                 ],
               ),
@@ -101,7 +92,7 @@ class _JenisPetaSheetState extends ConsumerState<JenisPetaSheet> {
                 isi:
                     'Topografi: garis kontur, bayangan bukit, jalur pendakian, sungai & desa. Offline setelah paket gunung diunduh.',
                 ukuran: '± 10 MB',
-                tag: const StatusChip(label: 'Siap Offline', tone: ChipTone.success, dot: true),
+                tag: const StatusChip(label: 'Siap offline', tone: ChipTone.success),
                 terpilih: _l.jenis == JenisPeta.topografi,
                 onTap: () => setState(() => _l = _l.copyWith(jenis: JenisPeta.topografi)),
               ),
@@ -187,11 +178,8 @@ class _JenisPetaSheetState extends ConsumerState<JenisPetaSheet> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('KAPASITAS PETA LOKAL', style: AppTypography.labelSm.c(AppColors.inkVariant)),
-                          Text(
-                            '$terpakai MB paket peta di perangkat',
-                            style: AppTypography.labelMd.copyWith(fontSize: 14, color: AppColors.ink, letterSpacing: 0),
-                          ),
+                          Text('Peta di perangkat', style: AppTypography.bodySm.c(AppColors.telemetryGray)),
+                          Text('$terpakai MB', style: AppTypography.bodyMd.w(600).c(AppColors.ink)),
                         ],
                       ),
                     ),
@@ -209,14 +197,11 @@ class _JenisPetaSheetState extends ConsumerState<JenisPetaSheet> {
               children: [
                 PrimaryButton(
                   label: 'Terapkan Tampilan',
-                  leadingIcon: Symbols.check_circle,
                   onPressed: () {
                     ref.read(lapisanPetaProvider.notifier).terapkan(_l);
                     Navigator.pop(context);
                   },
                 ),
-                const SizedBox(height: 8),
-                Text('Data peta offline disimpan di memori perangkat pendakian', style: AppTypography.bodySm),
               ],
             ),
           ),
@@ -235,8 +220,8 @@ class _Judul extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      Expanded(child: Text(kiri.toUpperCase(), style: AppTypography.labelMd.c(AppColors.inkVariant))),
-      Text(kanan, style: AppTypography.bodySm.w(500)),
+      Expanded(child: Text(kiri, style: AppTypography.bodyMd.w(600).c(AppColors.telemetryGray))),
+      Text(kanan, style: AppTypography.bodySm.c(AppColors.telemetryGray)),
     ],
   );
 }
@@ -265,10 +250,10 @@ class _PilihanPeta extends StatelessWidget {
     return Semantics(
       selected: terpilih,
       child: Material(
-        color: terpilih ? AppColors.card : AppColors.white,
+        color: AppColors.white,
         shape: RoundedRectangleBorder(
           borderRadius: AppRadius.card,
-          side: BorderSide(color: terpilih ? AppColors.navy.withValues(alpha: 0.3) : AppColors.border),
+          side: BorderSide(color: terpilih ? AppColors.navy : AppColors.border, width: terpilih ? 2 : 1),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -277,7 +262,6 @@ class _PilihanPeta extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(width: 5, color: terpilih ? AppColors.navy : Colors.transparent),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.all(12),
@@ -293,18 +277,16 @@ class _PilihanPeta extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(judul, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTypography.titleMd),
+                              Text(
+                                judul,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.bodyLg.w(600).c(AppColors.ink),
+                              ),
                               const SizedBox(height: 2),
                               Text(isi, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTypography.bodySm),
                               const SizedBox(height: 6),
-                              Wrap(
-                                spacing: 6,
-                                runSpacing: 4,
-                                children: [
-                                  StatusChip(label: ukuran, icon: Symbols.sd_card),
-                                  tag,
-                                ],
-                              ),
+                              Wrap(spacing: 6, runSpacing: 4, children: [StatusChip(label: ukuran), tag]),
                             ],
                           ),
                         ),
@@ -415,7 +397,7 @@ class _Legenda extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('TITIK JALUR', style: AppTypography.labelSm.c(AppColors.inkVariant)),
+          Text('Titik jalur', style: AppTypography.bodySm.w(600).c(AppColors.telemetryGray)),
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 10, children: [for (final g in resmi) item(g)]),
           const SizedBox(height: 6),
@@ -424,7 +406,7 @@ class _Legenda extends StatelessWidget {
             style: AppTypography.bodySm.copyWith(fontSize: 12),
           ),
           const SizedBox(height: 14),
-          Text('TITIK YANG KAMU TANDAI', style: AppTypography.labelSm.c(AppColors.inkVariant)),
+          Text('Titik yang kamu tandai', style: AppTypography.bodySm.w(600).c(AppColors.telemetryGray)),
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 10, children: [for (final g in pribadi) item(g)]),
         ],

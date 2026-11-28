@@ -56,30 +56,23 @@ class KartuPeringatanMerah extends StatelessWidget {
       liveRegion: true,
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.md),
-        decoration: BoxDecoration(color: AppColors.red, borderRadius: AppRadius.card, boxShadow: AppColors.softShadow),
+        decoration: const BoxDecoration(color: AppColors.red, borderRadius: AppRadius.card),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                const Icon(Symbols.warning, color: AppColors.white, size: 28),
-                const SizedBox(width: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.white.withValues(alpha: 0.2),
-                    borderRadius: AppRadius.pill,
-                  ),
+                const Icon(Symbols.warning, color: AppColors.white, size: 22),
+                const SizedBox(width: 8),
+                Expanded(
                   child: Text(
-                    salah ? 'OFF-ROUTE / SALAH JALUR' : 'KELUAR JALUR',
-                    style: AppTypography.labelMd.c(AppColors.white),
+                    salah ? 'Salah jalur' : 'Keluar jalur',
+                    style: AppTypography.bodyMd.w(600).c(AppColors.white),
                   ),
                 ),
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: const BoxDecoration(color: AppColors.white, borderRadius: AppRadius.pill),
-                  child: Text(data.simulasi ? 'SIMULASI' : 'GPS LIVE', style: AppTypography.labelSm.c(AppColors.ink)),
+                Text(
+                  data.simulasi ? 'Simulasi' : 'GPS langsung',
+                  style: AppTypography.bodySm.c(AppColors.white.withValues(alpha: 0.85)),
                 ),
               ],
             ),
@@ -166,7 +159,7 @@ class _KotakGelap extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Text(label.toUpperCase(), style: AppTypography.labelSm.c(AppColors.white.withValues(alpha: 0.85))),
+        Text(label, style: AppTypography.bodySm.c(AppColors.white.withValues(alpha: 0.85))),
         const SizedBox(height: 4),
         child,
       ],
@@ -201,10 +194,9 @@ class KartuPercabangan extends StatelessWidget {
                 Expanded(
                   child: Text(
                     dekat
-                        ? 'PERINGATAN PERCABANGAN • ${data.titikCabang.toUpperCase()}'
-                              '${jarak == null ? '' : ' DALAM ${jarak.round()} M'}'
-                        : 'PERINGATAN PERCABANGAN • TITIK PISAH ${data.titikCabang.toUpperCase()}',
-                    style: AppTypography.labelMd.copyWith(color: AppColors.ink, fontSize: 13),
+                        ? 'Percabangan di ${data.titikCabang}${jarak == null ? '' : ' dalam ${jarak.round()} m'}'
+                        : 'Percabangan · titik pisah ${data.titikCabang}',
+                    style: AppTypography.bodyMd.w(600).c(AppColors.ink),
                   ),
                 ),
               ],
@@ -216,7 +208,7 @@ class KartuPercabangan extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('DIAGRAM SKEMA PERCABANGAN', style: AppTypography.labelSm.c(AppColors.ink)),
+                Text('Skema percabangan', style: AppTypography.bodySm.c(AppColors.telemetryGray)),
                 const SizedBox(height: 8),
                 Container(
                   height: 130,
@@ -444,7 +436,7 @@ class KartuStatusPeringatan extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label.toUpperCase(), style: AppTypography.labelSm),
+            Text(label, style: AppTypography.bodySm.c(AppColors.telemetryGray)),
             const SizedBox(height: 4),
             FittedBox(child: Text(nilai, style: AppTypography.telemetryMd.c(warna))),
             Text(ket, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTypography.bodySm),

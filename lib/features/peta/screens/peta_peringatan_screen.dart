@@ -7,7 +7,7 @@ import '../../../core/geo/geo.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/widgets/chips.dart';
+import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/tab_app_bar.dart';
 import '../../../data/providers.dart';
 import '../../jalur/rencana_state.dart';
@@ -107,15 +107,14 @@ class _PetaPeringatanScreenState extends ConsumerState<PetaPeringatanScreen> {
     final gunungId = ref.watch(rencanaProvider)?.gunungId ?? gunungAktifDefault;
 
     return Scaffold(
-      backgroundColor: AppColors.white,
       appBar: const TabAppBar(title: 'Peta Navigasi'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(AppSpacing.page, 12, AppSpacing.page, AppSpacing.md),
         children: [
           if (d.simulasi) ...[
-            const Align(
-              alignment: Alignment.centerLeft,
-              child: StatusChip(label: 'SIMULASI — contoh tampilan peringatan', tone: ChipTone.warning),
+            Text(
+              'Simulasi — contoh tampilan peringatan',
+              style: AppTypography.bodyMd.w(500).c(AppColors.orangeInk),
             ),
             const SizedBox(height: 10),
           ],

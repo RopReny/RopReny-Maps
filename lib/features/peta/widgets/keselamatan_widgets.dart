@@ -10,6 +10,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/utils/rute_jalan.dart';
 import '../../../core/widgets/buttons.dart';
+import '../../../core/widgets/daftar_grup.dart';
 import '../../../data/models/jalur.dart';
 import '../../kompas/widgets/compass_dial.dart';
 import '../../navigasi/baterai_provider.dart';
@@ -57,8 +58,7 @@ class BateraiPill extends ConsumerWidget {
     return Semantics(
       label: 'Baterai ${b.level} persen${b.sisa == null ? '' : ', perkiraan sisa ${_durasiSingkat(b.sisa!)}'}',
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        decoration: const BoxDecoration(color: AppColors.surfaceHigh, borderRadius: AppRadius.pill),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -93,7 +93,7 @@ class StripWaktuTerang extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Jam Putar Balik', style: AppTypography.headlineSm),
+              Text('Jam Putar Balik', style: AppTypography.headlineSm.c(AppColors.ink)),
               const SizedBox(height: 6),
               Text(
                 'Bila belum sampai puncak pada jam ini, aplikasi mengingatkanmu untuk turun agar tidak '
@@ -104,12 +104,12 @@ class StripWaktuTerang extends ConsumerWidget {
               const SizedBox(height: AppSpacing.md),
               if (saran != null)
                 ListTile(
-                  leading: const Icon(Symbols.auto_awesome, color: AppColors.orangeInk),
+                  leading: const Icon(Symbols.schedule, color: AppColors.navy),
                   title: Text('Pakai saran ${formatTimeOfDay(saran)}'),
                   onTap: () => Navigator.pop(c, (true, saran)),
                 ),
               ListTile(
-                leading: const Icon(Symbols.schedule, color: AppColors.navy),
+                leading: const Icon(Symbols.edit_calendar, color: AppColors.navy),
                 title: const Text('Pilih jam sendiri…'),
                 onTap: () async {
                   final t = await showTimePicker(
@@ -144,58 +144,32 @@ class StripWaktuTerang extends ConsumerWidget {
     final mepet = !gelap && sisa <= const Duration(hours: 2);
     final warna = gelap || mepet ? AppColors.orangeInk : AppColors.inkVariant;
 
-    return Row(
-      children: [
-        Expanded(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: mepet || gelap ? AppColors.orangeSoft.withValues(alpha: 0.5) : AppColors.card,
-              borderRadius: BorderRadius.circular(AppRadius.md),
-            ),
-            child: Row(
-              children: [
-                Icon(gelap ? Symbols.dark_mode : Symbols.wb_twilight, size: 20, color: warna),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    gelap
-                        ? 'Sudah gelap · terbit ${jamMenit(m.terbit.add(const Duration(days: 1)))}'
-                        : 'Terbenam ${jamMenit(m.terbenam)} · ${_durasiSingkat(sisa)} lagi',
-                    style: AppTypography.labelMd.copyWith(fontSize: 13, color: AppColors.ink, letterSpacing: 0),
-                  ),
-                ),
-              ],
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          const SizedBox(width: 12),
+          Icon(gelap ? Symbols.dark_mode : Symbols.wb_twilight, size: 20, color: warna),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              gelap
+                  ? 'Sudah gelap · terbit ${jamMenit(m.terbit.add(const Duration(days: 1)))}'
+                  : 'Terbenam ${jamMenit(m.terbenam)} · ${_durasiSingkat(sisa)} lagi',
+              style: AppTypography.bodyMd.w(gelap || mepet ? 600 : 400).c(gelap || mepet ? warna : AppColors.ink),
             ),
           ),
-        ),
-        const SizedBox(width: 8),
-        Material(
-          color: pb == null ? AppColors.card : AppColors.navy,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            onTap: () => _aturPutarBalik(context, ref),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              child: Row(
-                children: [
-                  Icon(Symbols.u_turn_left, size: 18, color: pb == null ? AppColors.navy : AppColors.white),
-                  const SizedBox(width: 6),
-                  Text(
-                    pb == null ? 'Putar balik' : formatTimeOfDay(pb),
-                    style: AppTypography.labelMd.copyWith(
-                      fontSize: 13,
-                      letterSpacing: 0,
-                      color: pb == null ? AppColors.navy : AppColors.white,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: AppColors.navy),
+            onPressed: () => _aturPutarBalik(context, ref),
+            child: Text(pb == null ? 'Putar balik' : 'Putar balik ${formatTimeOfDay(pb)}'),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -220,38 +194,35 @@ class TujuanCard extends ConsumerWidget {
     final jalur = tujuan is TujuanJalur;
 
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.md, 4, 4, AppSpacing.md),
       decoration: BoxDecoration(
         color: AppColors.white,
         borderRadius: AppRadius.card,
-        border: Border.all(color: AppColors.orange, width: 2),
-        boxShadow: AppColors.softShadow,
+        border: Border.all(color: AppColors.orange, width: 1.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(jejak ? Symbols.u_turn_left : Symbols.near_me, color: AppColors.orangeInk, size: 20),
-              const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   jejak
-                      ? 'KEMBALI MENYUSURI JEJAK'
+                      ? 'Balik lewat jejak'
                       : jalur
-                      ? 'MENYUSURI JALUR'
-                      : 'NAVIGASI KE TITIK',
-                  style: AppTypography.labelSm.copyWith(color: AppColors.orangeInk),
+                      ? 'Menyusuri jalur'
+                      : 'Navigasi ke titik',
+                  style: AppTypography.bodySm.w(600).c(AppColors.orangeInk),
                 ),
               ),
-              TextButton.icon(
+              TextButton(
+                style: TextButton.styleFrom(foregroundColor: AppColors.red),
                 onPressed: () => ref.read(tujuanProvider.notifier).hapus(),
-                icon: const Icon(Symbols.close, size: 18),
-                label: const Text('Berhenti'),
+                child: const Text('Berhenti'),
               ),
             ],
           ),
-          Text(tujuan.nama, style: AppTypography.headlineSm),
+          Text(tujuan.nama, style: AppTypography.headlineSm.c(AppColors.ink)),
           const SizedBox(height: 10),
           if (nav == null)
             Text('Menunggu posisi GPS…', style: AppTypography.bodyMd)
@@ -344,7 +315,7 @@ class _PilihTujuan extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(AppSpacing.page, 0, AppSpacing.page, AppSpacing.lg),
       children: [
-        Text('Navigasi ke…', style: AppTypography.headlineSm),
+        Text('Navigasi ke…', style: AppTypography.headlineSm.c(AppColors.ink)),
         const SizedBox(height: 4),
         Text(
           'Pos jalur & jejak dipandu menyusuri kelokan jalur; titik tandaan dipandu garis lurus. '
@@ -352,78 +323,63 @@ class _PilihTujuan extends ConsumerWidget {
           style: AppTypography.bodyMd,
         ),
         const SizedBox(height: AppSpacing.md),
-        Material(
-          color: bisaJejak ? AppColors.orangeSoft.withValues(alpha: 0.6) : AppColors.card,
-          borderRadius: AppRadius.card,
-          child: ListTile(
-            shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            leading: const Icon(Symbols.u_turn_left, color: AppColors.orangeInk, size: 30),
-            title: Text('Kembali menyusuri jejak', style: AppTypography.titleMd),
-            subtitle: Text(
-              bisaJejak
-                  ? 'Dipandu mundur lewat jalan yang sudah kamu lalui sampai titik mulai rekam '
-                        '(${Fmt.km(rekaman.jarakM / 1000)} terekam).'
+        GrupDaftar(
+          children: [
+            BarisDaftar(
+              awal: Icon(Symbols.u_turn_left, color: bisaJejak ? AppColors.orangeInk : AppColors.outline, size: 22),
+              judul: 'Kembali menyusuri jejak',
+              warnaJudul: bisaJejak ? AppColors.ink : AppColors.telemetryGray,
+              isi: bisaJejak
+                  ? 'Dipandu mundur lewat jalan yang sudah kamu lalui (${Fmt.km(rekaman.jarakM / 1000)} terekam).'
                   : 'Tersedia setelah kamu mulai merekam jejak.',
-              style: AppTypography.bodySm,
+              onTap: bisaJejak ? () => pilih(const TujuanJejak()) : null,
             ),
-            enabled: bisaJejak,
-            onTap: bisaJejak ? () => pilih(const TujuanJejak()) : null,
-          ),
-        ),
-        if (posJalur.isNotEmpty && posJalur.first.lokasi != null) ...[
-          const SizedBox(height: 10),
-          Material(
-            color: AppColors.card,
-            borderRadius: AppRadius.card,
-            child: ListTile(
-              shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              leading: const Icon(Symbols.directions_car, color: AppColors.navy, size: 30),
-              title: Text('Ke basecamp lewat jalan raya', style: AppTypography.titleMd),
-              subtitle: Text(
-                'Dari kota: petunjuk arah berkendara di Google Maps (perlu internet).',
-                style: AppTypography.bodySm,
+            if (posJalur.isNotEmpty && posJalur.first.lokasi != null)
+              BarisDaftar(
+                awal: const Icon(Symbols.directions_car, color: AppColors.navy, size: 22),
+                judul: 'Ke basecamp lewat jalan raya',
+                isi: 'Petunjuk arah berkendara di Google Maps (perlu internet).',
+                akhir: const Padding(
+                  padding: EdgeInsets.only(right: AppSpacing.sm),
+                  child: Icon(Symbols.open_in_new, color: AppColors.outline, size: 20),
+                ),
+                onTap: () {
+                  onPilih();
+                  bukaRuteBasecamp(context, ref, posJalur.first.lokasi!);
+                },
               ),
-              trailing: const Icon(Symbols.open_in_new, color: AppColors.navy),
-              onTap: () {
-                onPilih();
-                bukaRuteBasecamp(context, ref, posJalur.first.lokasi!);
-              },
-            ),
-          ),
-        ],
+          ],
+        ),
         if (posJalur.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.md),
-          Text('TITIK JALUR ${jalur!.jalur.nama.toUpperCase()}', style: AppTypography.labelSm),
-          for (final p in posJalur)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: IkonPenanda(gayaPos(p.jenis, jalur.jalur.kode), d: 30),
-              title: Text(p.nama, style: AppTypography.labelMd.copyWith(fontSize: 15, letterSpacing: 0)),
-              subtitle: Text('${Fmt.mdpl(p.elevasi)}  ${jarakJalur(p)}', style: AppTypography.bodySm),
-              trailing: const Icon(Symbols.near_me, color: AppColors.navy),
-              onTap: () => pilih(TujuanJalur(p.nama)),
-            ),
-        ],
-        const SizedBox(height: AppSpacing.md),
-        Text('TITIK YANG KAMU TANDAI', style: AppTypography.labelSm),
-        if (waypoint.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Text(
-              'Belum ada. Tandai tenda, mata air, atau persimpangan lewat tombol + di bawah peta.',
-              style: AppTypography.bodySm,
-            ),
+          LabelSeksi('Titik jalur ${jalur!.jalur.nama}'),
+          GrupDaftar(
+            children: [
+              for (final p in posJalur)
+                BarisDaftar(
+                  awal: IkonPenanda(gayaPos(p.jenis, jalur.jalur.kode), d: 26),
+                  judul: p.nama,
+                  isi: [Fmt.mdpl(p.elevasi), jarakJalur(p)].where((s) => s.isNotEmpty).join(' · '),
+                  panah: true,
+                  onTap: () => pilih(TujuanJalur(p.nama)),
+                ),
+            ],
           ),
-        for (final w in waypoint)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: IkonPenanda(gayaWaypoint(w.kategori), d: 26),
-            title: Text(w.nama, style: AppTypography.labelMd.copyWith(fontSize: 15, letterSpacing: 0)),
-            subtitle: Text(jarak(LatLon(w.lat, w.lon)), style: AppTypography.bodySm),
-            trailing: const Icon(Symbols.near_me, color: AppColors.navy),
-            onTap: () => pilih(TujuanTitik(w.nama, LatLon(w.lat, w.lon))),
+        ],
+        const LabelSeksi('Titik yang kamu tandai'),
+        if (waypoint.isEmpty)
+          const CatatanGrup('Belum ada. Tandai tenda, mata air, atau persimpangan lewat tombol + di bawah peta.')
+        else
+          GrupDaftar(
+            children: [
+              for (final w in waypoint)
+                BarisDaftar(
+                  awal: IkonPenanda(gayaWaypoint(w.kategori), d: 26),
+                  judul: w.nama,
+                  isi: jarak(LatLon(w.lat, w.lon)),
+                  panah: true,
+                  onTap: () => pilih(TujuanTitik(w.nama, LatLon(w.lat, w.lon))),
+                ),
+            ],
           ),
       ],
     );

@@ -5,8 +5,6 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_typography.dart';
-import 'onboarding_parts.dart';
 
 /// Ilustrasi layar 01: siluet gunung dengan jejak oranye menuju puncak.
 class SummitIllustration extends StatelessWidget {
@@ -24,62 +22,8 @@ class SummitIllustration extends StatelessWidget {
             end: Alignment.bottomCenter,
             colors: [Color(0xFFEFF3F9), Color(0xFFF2F4F6)],
           ),
-          boxShadow: AppColors.softShadow,
         ),
-        child: LayoutBuilder(
-          builder: (context, c) {
-            final w = c.maxWidth, h = c.maxHeight;
-            return Stack(
-              children: [
-                Positioned.fill(child: CustomPaint(painter: _SummitPainter())),
-                Positioned(
-                  left: w * 0.53,
-                  top: h * 0.2,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(color: AppColors.navy, borderRadius: BorderRadius.circular(6)),
-                    child: Text('PUNCAK 3.142 M', style: AppTypography.labelSm.copyWith(color: AppColors.white)),
-                  ),
-                ),
-                Positioned(
-                  right: 16,
-                  top: 16,
-                  child: Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: AppColors.white,
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                      boxShadow: AppColors.softShadow,
-                    ),
-                    child: const Stack(
-                      alignment: Alignment.center,
-                      children: [Icon(Symbols.wifi_off, color: AppColors.navy, size: 24)],
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 20,
-                  bottom: 20,
-                  child: FloatingTag(
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const GreenDot(size: 10),
-                        const SizedBox(width: 10),
-                        Text(
-                          'Peta Offline',
-                          style: AppTypography.labelMd.copyWith(fontSize: 13, color: AppColors.ink, letterSpacing: 0.2),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
+        child: CustomPaint(painter: _SummitPainter()),
       ),
     );
   }
@@ -245,60 +189,10 @@ class DownloadIllustration extends StatelessWidget {
                   left: w * 0.64,
                   top: h * 0.1,
                   child: Container(
-                    width: 72,
-                    height: 72,
-                    decoration: BoxDecoration(
-                      color: AppColors.orange,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.orange.withValues(alpha: 0.3),
-                          blurRadius: 16,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
-                    ),
-                    child: const Icon(Symbols.arrow_downward, color: AppColors.white, size: 36, weight: 700),
-                  ),
-                ),
-                Positioned(
-                  left: w * 0.2,
-                  top: h * 0.53,
-                  child: FloatingTag(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Symbols.sd_card, color: AppColors.ink, size: 26),
-                        const SizedBox(width: 12),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('ROM PAKET', style: AppTypography.labelMd.copyWith(color: AppColors.ink)),
-                            Text('100% SIAP', style: AppTypography.labelMd.copyWith(color: AppColors.inkVariant)),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: w * 0.45,
-                  top: h * 0.76,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                    decoration: const BoxDecoration(
-                      color: AppColors.white,
-                      borderRadius: AppRadius.pill,
-                      boxShadow: AppColors.softShadow,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const GreenDot(),
-                        const SizedBox(width: 8),
-                        Text('OFFLINE GPS', style: AppTypography.labelMd.copyWith(color: AppColors.heading)),
-                      ],
-                    ),
+                    width: 64,
+                    height: 64,
+                    decoration: const BoxDecoration(color: AppColors.orange, shape: BoxShape.circle),
+                    child: const Icon(Symbols.arrow_downward, color: AppColors.white, size: 32, weight: 600),
                   ),
                 ),
               ],
@@ -413,54 +307,8 @@ class GnssIllustration extends StatelessWidget {
                 child: Container(
                   width: 132,
                   height: 132,
-                  decoration: const BoxDecoration(
-                    color: AppColors.navy,
-                    shape: BoxShape.circle,
-                    boxShadow: AppColors.softShadow,
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Symbols.satellite_alt, color: AppColors.orange, size: 48, weight: 600),
-                      const SizedBox(height: 6),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const GreenDot(size: 7),
-                          const SizedBox(width: 5),
-                          Text('GNSS GPS', style: AppTypography.labelMd.copyWith(color: AppColors.white)),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Positioned(
-                left: left + d * 0.6,
-                top: 20,
-                child: FloatingTag(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Symbols.navigation, color: AppColors.orange, size: 20),
-                      const SizedBox(width: 8),
-                      Text('± 2.4 m', style: AppTypography.telemetrySm.copyWith(fontSize: 14, color: AppColors.ink)),
-                    ],
-                  ),
-                ),
-              ),
-              Positioned(
-                left: left + d * 0.1,
-                top: d * 0.76,
-                child: FloatingTag(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Symbols.battery_charging_90, color: AppColors.green, size: 20, fill: 1),
-                      const SizedBox(width: 8),
-                      Text('Hemat Daya', style: AppTypography.labelMd.copyWith(fontSize: 13, color: AppColors.ink)),
-                    ],
-                  ),
+                  decoration: const BoxDecoration(color: AppColors.navy, shape: BoxShape.circle),
+                  child: const Icon(Symbols.my_location, color: AppColors.white, size: 48),
                 ),
               ),
             ],

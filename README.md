@@ -41,12 +41,12 @@ GPS, kompas, rekam jejak, peringatan, dan sinyal darurat.
 |:---:|:---:|:---:|:---:|
 | <img src="test/goldens/16_darurat.png" width="200"> | <img src="test/goldens/20_perlengkapan.png" width="200"> | <img src="test/goldens/15_cuaca.png" width="200"> | <img src="test/goldens/18_saya.png" width="200"> |
 
-<sub>Gambar dirender otomatis oleh widget test (`test/screenshots_test.dart`); di pengujian peta memakai pratinjau skematik, di ponsel memakai peta MapLibre asli.</sub>
+<sub>Gambar dirender otomatis oleh widget test (`test/screenshots_test.dart`); di pengujian peta memakai pratinjau skematik, di ponsel memakai peta Mapbox asli.</sub>
 
 ## Fitur
 
 ### Peta & navigasi
-- **Peta vektor offline** (MapLibre + OpenFreeMap/OpenStreetMap). Paket ±14×14 km per gunung, zoom 9–14.
+- **Peta vektor offline** (Mapbox Outdoors). Paket ±14×14 km per gunung, zoom 9–14.
 - **Ikon penanda** basecamp, pos, mata air, persimpangan, puncak, dan titik pribadi + legenda.
 - **Navigasi pos**: pos berikutnya, jarak *menyusuri jalur*, estimasi tiba (kecepatan + aturan Naismith),
   dan panah arah yang **mengikuti kelokan jalur**.
@@ -92,7 +92,7 @@ GPS, kompas, rekam jejak, peringatan, dan sinyal darurat.
 |---|---|
 | Framework | Flutter 3.41, Dart 3.11, Material 3 |
 | State & navigasi | `flutter_riverpod` 3, `go_router` 17 |
-| Peta | `maplibre_gl` + gaya OpenFreeMap *Liberty* (vektor OSM) |
+| Peta | `mapbox_maps_flutter` dengan gaya Outdoors dan Satellite Streets |
 | Sensor | `geolocator` (GPS + foreground service), `flutter_compass`, `sensors_plus` (barometer), `battery_plus` |
 | Data lokal | `drift` (SQLite) untuk jejak, waypoint, & jalur impor; `shared_preferences` |
 | Lain-lain | `http`, `xml` (GPX), `share_plus`, `file_picker`, `image_picker`, `url_launcher`, `torch_light`, `audioplayers` |
@@ -122,13 +122,13 @@ test/                # unit & widget test, golden screenshot
 ## Menjalankan
 
 **Prasyarat:** Flutter 3.41+ (Dart 3.11+), Android SDK (minSdk 23), perangkat Android fisik untuk GPS,
-kompas, barometer, dan peta MapLibre.
+kompas, barometer, dan peta Mapbox. Untuk peta serta unduhan offline, isi `mapbox.env.json` di akar proyek dengan token publik Mapbox, misalnya `{"MAPBOX_ACCESS_TOKEN":"pk.…"}`. Gunakan argumen yang sama pada konfigurasi Run IDE.
 
 ```bash
 flutter pub get
 dart run build_runner build          # bila mengubah tabel database drift
-flutter run                          # jalankan di perangkat yang tersambung
-flutter build apk --release          # APK rilis (lihat catatan penandatanganan di bawah)
+flutter run --dart-define-from-file=mapbox.env.json
+flutter build apk --release --dart-define-from-file=mapbox.env.json
 ```
 
 Ikon aplikasi dibuat dari `assets/brand/` dengan `dart run flutter_launcher_icons`.
@@ -154,7 +154,7 @@ Aplikasi ini masih dalam pengembangan. Sebelum dipakai untuk pendakian sungguhan
   Hanya 112 yang merupakan nomor darurat nasional.
 - Gunung selain Bawakaraeng hanya memiliki **peta dasar** sampai pengguna menambahkan jalurnya sendiri (GPX/KML/rekaman).
 - Berkas KMZ (KML terkompresi) belum didukung.
-- Belum ada peta satelit, garis kontur, akun/sinkronisasi, atau build rilis bertanda tangan.
+- Peta satelit dan medan 3D menggunakan paket unduhan tersendiri. Akun/sinkronisasi dan penandatanganan produksi masih dalam pengembangan.
 - Pengujian lapangan (GPS di hutan, rekam dengan layar mati berjam-jam, unduhan offline) masih berjalan.
 
 Selalu bawa peta & kompas fisik, beri tahu rencana pendakian ke orang lain, dan patuhi aturan pengelola jalur.
@@ -171,8 +171,7 @@ Selalu bawa peta & kompas fisik, beri tahu rencana pendakian ke orang lain, dan 
 
 ## Sumber Data & Atribusi
 
-- Peta: © [kontributor OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL), tile oleh
-  [OpenFreeMap](https://openfreemap.org).
+- Peta: © [kontributor OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL), gaya dan tile oleh [Mapbox](https://www.mapbox.com/).
 - Pencarian & koordinat gunung: [Nominatim](https://nominatim.org) / OpenStreetMap.
 - Jalur otomatis: [Overpass API](https://overpass-api.de) / OpenStreetMap. `test/fixtures/overpass_latimojong.json` berisi data OSM (ODbL).
 - Cuaca & elevasi: [Open-Meteo](https://open-meteo.com) (CC BY 4.0).

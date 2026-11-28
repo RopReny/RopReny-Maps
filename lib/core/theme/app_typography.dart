@@ -45,13 +45,13 @@ abstract final class AppTypography {
   static final bodySm = _style(body, 12, 400, 16, 0, color: AppColors.inkVariant);
 
   // Telemetri — angka tabular
-  static final telemetryLg = _style(body, 28, 700, 32, -0.02, color: AppColors.navy, tabular: true);
-  static final telemetryMd = _style(body, 20, 700, 24, -0.01, color: AppColors.navy, tabular: true);
-  static final telemetrySm = _style(body, 16, 700, 20, -0.01, color: AppColors.navy, tabular: true);
+  static final telemetryLg = _style(body, 28, 600, 32, -0.02, color: AppColors.ink, tabular: true);
+  static final telemetryMd = _style(body, 20, 600, 24, -0.01, color: AppColors.ink, tabular: true);
+  static final telemetrySm = _style(body, 16, 600, 20, -0.01, color: AppColors.ink, tabular: true);
 
-  // Label — huruf kapital dengan spasi huruf positif
-  static final labelMd = _style(body, 12, 600, 16, 0.04, color: AppColors.ink);
-  static final labelSm = _style(body, 12, 600, 16, 0.05, color: AppColors.telemetryGray);
+  // Label — huruf biasa (bukan kapital), tanpa spasi huruf tambahan
+  static final labelMd = _style(body, 12, 600, 16, 0, color: AppColors.ink);
+  static final labelSm = _style(body, 12, 500, 16, 0, color: AppColors.telemetryGray);
 
   static TextTheme textTheme() => TextTheme(
     displayLarge: displayLg,

@@ -92,7 +92,10 @@ class FakeBarometerService implements BarometerService {
 }
 
 class FakeOfflineService implements PetaOfflineService {
-  final _tersimpan = <String, int>{};
+  FakeOfflineService([Iterable<String> paketAwal = const []])
+      : _tersimpan = {for (final id in paketAwal) id: 7 << 20};
+
+  final Map<String, int> _tersimpan;
 
   @override
   bool get didukung => true;
@@ -102,6 +105,9 @@ class FakeOfflineService implements PetaOfflineService {
 
   @override
   Future<void> hapus(String gunungId) async => _tersimpan.remove(gunungId);
+
+  @override
+  Future<void> batal(String gunungId) async => _tersimpan.remove(gunungId);
 
   @override
   Future<void> bersihkanCache() async {}

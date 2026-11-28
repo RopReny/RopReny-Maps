@@ -27,6 +27,23 @@ void main() {
     expect(find.text('Ganti Peta'), findsOneWidget);
   }
 
+  testWidgets('Kartu Peta memuat nama jalur Lingkar Ramma pada layar sempit', (tester) async {
+    tester.view.physicalSize = const Size(360, 915) * tester.view.devicePixelRatio;
+    addTearDown(tester.view.resetPhysicalSize);
+    final app = await pumpApp(tester, lokasi: Routes.peta);
+    app.container.read(rencanaProvider.notifier).atur(
+      const RencanaPendakian(gunungId: 'lembah-ramma', naikId: 'ramma-lingkar', turunId: 'ramma-lingkar'),
+    );
+    await tester.pumpAndSettle();
+    final detail = find.text('Detail Rute');
+    await tester.ensureVisible(detail);
+    final nama = tester.getRect(find.text('C · Lingkar Talung – Danau Slank'));
+    final status = tester.getRect(find.text('Segmen Aktif'));
+    expect(status.top, greaterThanOrEqualTo(nama.bottom));
+    expect(nama.right, lessThan(tester.getRect(detail).left));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Ketuk judul Peta → ganti ke jalur lain di gunung yang sama', (tester) async {
     final app = await pumpApp(tester, lokasi: Routes.peta);
     await tester.pumpAndSettle();
@@ -97,7 +114,7 @@ void main() {
 
     app.router.go(Routes.jalur);
     await tester.pumpAndSettle();
-    expect(find.text('Gunung Latimojong (3.478 mdpl)'), findsOneWidget);
+    expect(find.text('Gunung Latimojong'), findsOneWidget);
     expect(find.textContaining('Lembanna'), findsNothing);
     expect(find.text('Tambah Jalur Sendiri'), findsOneWidget);
 

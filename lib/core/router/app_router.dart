@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/cuaca/screens/cuaca_screen.dart';
 import '../../features/darurat/screens/darurat_screen.dart';
+import '../../features/gunung/widgets/akses_gunung.dart';
 import '../../features/gunung/screens/detail_gunung_screen.dart';
 import '../../features/gunung/screens/pilih_gunung_screen.dart';
 import '../../features/jalur/screens/gambar_jalur_screen.dart';
@@ -52,20 +53,34 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(
             path: ':gunungId',
-            builder: (_, s) => DetailGunungScreen(gunungId: s.pathParameters['gunungId']!),
+            builder: (_, s) => AksesGunung(
+              gunungId: s.pathParameters['gunungId']!,
+              child: DetailGunungScreen(gunungId: s.pathParameters['gunungId']!),
+            ),
             routes: [
               GoRoute(
                 path: 'jalur/:jalurId',
-                builder: (_, s) =>
-                    DetailJalurScreen(gunungId: s.pathParameters['gunungId']!, jalurId: s.pathParameters['jalurId']!),
+                builder: (_, s) => AksesGunung(
+                  gunungId: s.pathParameters['gunungId']!,
+                  child: DetailJalurScreen(
+                    gunungId: s.pathParameters['gunungId']!,
+                    jalurId: s.pathParameters['jalurId']!,
+                  ),
+                ),
               ),
               GoRoute(
                 path: 'bandingkan',
-                builder: (_, s) => BandingkanJalurScreen(gunungId: s.pathParameters['gunungId']!),
+                builder: (_, s) => AksesGunung(
+                  gunungId: s.pathParameters['gunungId']!,
+                  child: BandingkanJalurScreen(gunungId: s.pathParameters['gunungId']!),
+                ),
               ),
               GoRoute(
                 path: 'rencana',
-                builder: (_, s) => RencanaPendakianScreen(gunungId: s.pathParameters['gunungId']!),
+                builder: (_, s) => AksesGunung(
+                  gunungId: s.pathParameters['gunungId']!,
+                  child: RencanaPendakianScreen(gunungId: s.pathParameters['gunungId']!),
+                ),
               ),
             ],
           ),
@@ -83,15 +98,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 // 09, atau 12 bila ada ?peringatan=percabangan|salah-jalur|keluar-jalur
                 builder: (_, s) {
                   final p = s.uri.queryParameters['peringatan'];
-                  return p == null
-                      ? const PetaNavigasiScreen()
-                      : PetaPeringatanScreen(key: ValueKey(p), jenis: JenisPeringatan.dari(p));
+                  return AksesGunung(
+                    child: p == null
+                        ? const PetaNavigasiScreen()
+                        : PetaPeringatanScreen(key: ValueKey(p), jenis: JenisPeringatan.dari(p)),
+                  );
                 },
               ),
             ],
           ),
           StatefulShellBranch(
-            routes: [GoRoute(path: Routes.jalur, builder: (_, _) => const JalurScreen())],
+            routes: [
+              GoRoute(
+                path: Routes.jalur,
+                builder: (_, _) => const AksesGunung(child: JalurScreen()),
+              ),
+            ],
           ),
           StatefulShellBranch(
             routes: [GoRoute(path: Routes.perlengkapan, builder: (_, _) => const PerlengkapanScreen())],
@@ -123,18 +145,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/gambar-jalur/:gunungId',
         parentNavigatorKey: _rootKey,
-        builder: (_, s) => GambarJalurScreen(gunungId: s.pathParameters['gunungId']!),
+        builder: (_, s) => AksesGunung(
+          gunungId: s.pathParameters['gunungId']!,
+          child: GambarJalurScreen(gunungId: s.pathParameters['gunungId']!),
+        ),
       ),
       GoRoute(
         path: '/gambar-jalur/:gunungId/titik/:jalurId',
         parentNavigatorKey: _rootKey,
-        builder: (_, s) =>
-            KelolaTitikScreen(gunungId: s.pathParameters['gunungId']!, jalurId: s.pathParameters['jalurId']!),
+        builder: (_, s) => AksesGunung(
+          gunungId: s.pathParameters['gunungId']!,
+          child: KelolaTitikScreen(gunungId: s.pathParameters['gunungId']!, jalurId: s.pathParameters['jalurId']!),
+        ),
       ),
       GoRoute(
         path: Routes.petaLayarPenuh,
         parentNavigatorKey: _rootKey,
-        builder: (_, _) => const PetaLayarPenuhScreen(),
+        builder: (_, _) => const AksesGunung(child: PetaLayarPenuhScreen()),
       ),
       GoRoute(
         path: '/ringkasan/:trackId',

@@ -15,6 +15,6 @@ Future<void> main() async {
   if (mapboxTersedia && !kIsWeb) MapboxOptions.setAccessToken(tokenMapbox);
   final prefs = await SharedPreferences.getInstance();
   // Sekali saja: buang paket & cache peta lama (MapLibre/OpenStreetMap) yang sudah diganti Mapbox.
-  await hapusPetaLama(prefs);
+  if (mapboxTersedia) await hapusPetaLama(prefs);
   runApp(ProviderScope(overrides: [sharedPreferencesProvider.overrideWithValue(prefs)], child: const RopRenyMapsApp()));
 }

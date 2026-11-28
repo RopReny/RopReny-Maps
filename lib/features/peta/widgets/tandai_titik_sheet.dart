@@ -13,7 +13,6 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/buttons.dart';
-import '../../../core/widgets/chips.dart';
 import '../../../data/db/database.dart';
 import '../../navigasi/rekaman_notifier.dart';
 import '../../navigasi/sensor_providers.dart';
@@ -301,7 +300,7 @@ class _Label extends StatelessWidget {
   final String teks;
 
   @override
-  Widget build(BuildContext context) => Text(teks.toUpperCase(), style: AppTypography.labelMd.c(AppColors.inkVariant));
+  Widget build(BuildContext context) => Text(teks, style: AppTypography.bodyMd.w(600).c(AppColors.telemetryGray));
 }
 
 class _GnssCard extends ConsumerWidget {
@@ -321,7 +320,7 @@ class _GnssCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label.toUpperCase(), style: AppTypography.labelSm.c(AppColors.inkVariant)),
+            Text(label, style: AppTypography.bodySm.c(AppColors.telemetryGray)),
             const SizedBox(height: 4),
             nilai,
             if (ket != null) Text(ket, style: AppTypography.bodySm),
@@ -340,19 +339,21 @@ class _GnssCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(Symbols.satellite_alt, color: posisi == null ? AppColors.telemetryGray : AppColors.green, size: 20),
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: posisi == null ? AppColors.telemetryGray : AppColors.green,
+                  shape: BoxShape.circle,
+                ),
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  posisi == null ? 'Mencari sinyal GNSS…' : 'GNSS Aktif',
-                  style: AppTypography.labelMd.copyWith(
-                    fontSize: 13,
-                    color: posisi == null ? AppColors.telemetryGray : AppColors.green,
-                    letterSpacing: 0,
-                  ),
+                  posisi == null ? 'Mencari sinyal GPS…' : 'Posisi GPS terkunci',
+                  style: AppTypography.bodyMd.w(500).c(posisi == null ? AppColors.telemetryGray : AppColors.green),
                 ),
               ),
-              if (posisi != null) const StatusChip(label: 'Terkunci', tone: ChipTone.success),
             ],
           ),
           const SizedBox(height: 10),

@@ -5,18 +5,18 @@ import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 
-/// Kartu data: latar #F4F6F8, garis #E3E7EC, sudut 16.
+/// Kartu: permukaan putih, garis tipis, sudut 16, tanpa bayangan.
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(AppSpacing.md),
-    this.color = AppColors.card,
+    this.color = AppColors.white,
     this.onTap,
     this.borderColor = AppColors.border,
   });
 
-  /// Kartu putih mengambang dengan bayangan lembut (dipakai di daftar gunung).
+  /// Sama dengan [AppCard] (dipertahankan untuk pemanggil lama).
   const AppCard.white({
     super.key,
     required this.child,
@@ -33,28 +33,22 @@ class AppCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
+    return Material(
+      color: color,
+      shape: RoundedRectangleBorder(
         borderRadius: AppRadius.card,
-        boxShadow: color == AppColors.white ? AppColors.softShadow : null,
+        side: BorderSide(color: borderColor),
       ),
-      child: Material(
-        color: color,
-        shape: RoundedRectangleBorder(
-          borderRadius: AppRadius.card,
-          side: BorderSide(color: borderColor),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(padding: padding, child: child),
-        ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(padding: padding, child: child),
       ),
     );
   }
 }
 
-/// Blok telemetri: label kecil kapital di atas, angka tebal + satuan di bawah.
+/// Blok telemetri: label kecil di atas, angka + satuan di bawah. Ikon diabaikan (tampilan bersih).
 class MetricTile extends StatelessWidget {
   const MetricTile({
     super.key,
@@ -92,19 +86,8 @@ class MetricTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              if (icon != null && !large) ...[Icon(icon, size: 18, color: iconColor), const SizedBox(width: 8)],
-              Expanded(
-                child: Text(
-                  large ? label.toUpperCase() : label,
-                  style: large ? AppTypography.labelSm : AppTypography.bodySm.c(AppColors.telemetryGray),
-                ),
-              ),
-              if (icon != null && large) Icon(icon, size: 18, color: iconColor),
-            ],
-          ),
-          const SizedBox(height: 6),
+          Text(label, style: AppTypography.bodySm.c(AppColors.telemetryGray)),
+          const SizedBox(height: 4),
           Text.rich(
             TextSpan(
               children: [
@@ -152,7 +135,7 @@ class TwoColumnGrid extends StatelessWidget {
   }
 }
 
-/// Kotak info oranye lembut: ikon, judul tebal, dan penjelasan.
+/// Kotak info: garis tipis, ikon kecil berwarna peringatan, judul, dan penjelasan.
 class InfoBanner extends StatelessWidget {
   const InfoBanner({super.key, required this.judul, required this.isi, this.ikon = Symbols.info, this.aksi});
 
@@ -165,20 +148,24 @@ class InfoBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: AppColors.orangeSoft.withValues(alpha: 0.55), borderRadius: AppRadius.card),
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: AppRadius.card,
+        border: Border.all(color: AppColors.border),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(ikon, color: AppColors.orangeInk, size: 22),
-          const SizedBox(width: 10),
+          Icon(ikon, color: AppColors.orangeInk, size: 20),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(judul, style: AppTypography.titleMd.copyWith(fontSize: 15, color: AppColors.ink)),
-                const SizedBox(height: 4),
-                Text(isi, style: AppTypography.bodySm.copyWith(color: AppColors.ink)),
+                Text(judul, style: AppTypography.bodyLg.w(600).c(AppColors.ink)),
+                const SizedBox(height: 2),
+                Text(isi, style: AppTypography.bodyMd),
                 if (aksi != null) ...[const SizedBox(height: 10), aksi!],
               ],
             ),

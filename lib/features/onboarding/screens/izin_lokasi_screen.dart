@@ -8,7 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/buttons.dart';
-import '../../../core/widgets/cards.dart';
+import '../../../core/widgets/daftar_grup.dart';
 import '../../../core/sensors/sensor_services.dart';
 import '../../navigasi/sensor_providers.dart';
 import '../onboarding_state.dart';
@@ -57,80 +57,58 @@ class _IzinLokasiScreenState extends ConsumerState<IzinLokasiScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.page, 8, AppSpacing.page, 0),
-              child: SizedBox(
-                height: AppSpacing.touch,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Material(
-                        color: AppColors.card,
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(AppRadius.lg),
-                          onTap: () => context.canPop() ? context.pop() : context.go(Routes.onboarding2),
-                          child: const SizedBox(
-                            width: AppSpacing.touch,
-                            height: AppSpacing.touch,
-                            child: Icon(Symbols.arrow_back, color: AppColors.heading, semanticLabel: 'Kembali'),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const StepPill(langkah: 3, icon: Symbols.security),
-                  ],
-                ),
+              padding: const EdgeInsets.fromLTRB(4, 8, AppSpacing.page, 0),
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Kembali',
+                    onPressed: () => context.canPop() ? context.pop() : context.go(Routes.onboarding2),
+                    icon: const Icon(Symbols.arrow_back, color: AppColors.ink),
+                  ),
+                  const SizedBox(width: 4),
+                  const StepPill(langkah: 3),
+                ],
               ),
             ),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.lg, AppSpacing.page, AppSpacing.md),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const GnssIllustration(),
                     const SizedBox(height: AppSpacing.lg),
                     Text(
-                      'Izinkan Lokasi & Baterai',
+                      'Izinkan akses lokasi',
                       textAlign: TextAlign.center,
-                      style: AppTypography.headlineLg.copyWith(fontSize: 26),
+                      style: AppTypography.headlineLg.copyWith(fontSize: 28, color: AppColors.ink),
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      'GPS akurat mendeteksi deviasi jika kamu keluar dari jalur utama serta menghemat baterai saat layar padam.',
+                      'Dibutuhkan agar aplikasi tahu posisimu dan bisa memperingatkan saat kamu keluar jalur.',
                       textAlign: TextAlign.center,
                       style: AppTypography.bodyLg.copyWith(height: 1.55),
                     ),
                     const SizedBox(height: AppSpacing.lg),
-                    const _IzinCard(
-                      icon: Symbols.my_location,
-                      iconBg: AppColors.navy,
-                      judul: 'Izin Lokasi Presisi',
-                      isi:
-                          'Mendeteksi posisi koordinat lintang & bujur di lereng gunung secara realtime tanpa koneksi internet.',
-                    ),
-                    const SizedBox(height: 12),
-                    const _IzinCard(
-                      icon: Symbols.battery_saver,
-                      iconBg: AppColors.orange,
-                      judul: 'Optimalisasi Daya Latar',
-                      isi:
-                          'Perekaman jejak lintasan berjalan stabil saat ponsel di dalam ransel tanpa menguras daya baterai darurat.',
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    const GrupDaftar(
                       children: [
-                        const Icon(Symbols.verified_user, size: 18, color: AppColors.green),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            'Data GPS tersimpan offline di perangkat Anda',
-                            style: AppTypography.labelMd.copyWith(color: AppColors.inkVariant),
-                          ),
+                        BarisDaftar(
+                          awal: Icon(Symbols.my_location, color: AppColors.navy, size: 22),
+                          judul: 'Lokasi presisi',
+                          isi: 'Posisi di lereng gunung dihitung dari satelit, tanpa internet.',
+                        ),
+                        BarisDaftar(
+                          awal: Icon(Symbols.battery_saver, color: AppColors.navy, size: 22),
+                          judul: 'Tetap merekam di saku',
+                          isi: 'Jejak terus tercatat saat layar mati atau ponsel di dalam ransel.',
                         ),
                       ],
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Text(
+                      'Data lokasi hanya disimpan di perangkatmu.',
+                      textAlign: TextAlign.center,
+                      style: AppTypography.bodySm.c(AppColors.telemetryGray),
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     const PageDots(aktif: 2),
@@ -143,60 +121,20 @@ class _IzinLokasiScreenState extends ConsumerState<IzinLokasiScreen> {
               child: Column(
                 children: [
                   PrimaryButton(
-                    label: _menghubungkan ? 'Menghubungkan GNSS...' : 'Izinkan Lokasi',
-                    leadingIcon: _menghubungkan ? Symbols.progress_activity : Symbols.near_me,
-                    height: 64,
+                    label: _menghubungkan ? 'Meminta izin…' : 'Izinkan Lokasi',
                     onPressed: _menghubungkan ? null : () => _selesai(izinkan: true),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 4),
                   TextButton(
                     onPressed: _menghubungkan ? null : () => _selesai(izinkan: false),
                     style: TextButton.styleFrom(minimumSize: const Size.fromHeight(AppSpacing.touch)),
-                    child: const Text('Nanti Saja, Lewati'),
+                    child: const Text('Nanti saja'),
                   ),
                 ],
               ),
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _IzinCard extends StatelessWidget {
-  const _IzinCard({required this.icon, required this.iconBg, required this.judul, required this.isi});
-
-  final IconData icon;
-  final Color iconBg;
-  final String judul;
-  final String isi;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      padding: const EdgeInsets.all(20),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(color: iconBg, borderRadius: BorderRadius.circular(AppRadius.md)),
-            child: Icon(icon, color: AppColors.white, size: 30),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(judul, style: AppTypography.headlineSm.copyWith(fontSize: 19)),
-                const SizedBox(height: 4),
-                Text(isi, style: AppTypography.bodyMd.copyWith(fontSize: 15, height: 1.45)),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

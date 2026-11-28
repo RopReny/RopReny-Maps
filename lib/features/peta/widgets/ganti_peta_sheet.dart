@@ -14,7 +14,7 @@ import '../../../core/widgets/chips.dart';
 import '../../../data/models/gunung.dart';
 import '../../../data/models/jalur.dart';
 import '../../../data/providers.dart';
-import '../../gunung/widgets/daftar_gunung_widgets.dart' show warnaKetinggian;
+
 import '../../jalur/rencana_state.dart';
 import '../../navigasi/rekaman_notifier.dart';
 
@@ -58,18 +58,12 @@ class _GantiPeta extends ConsumerWidget {
         ? const <Jalur>[]
         : ref.watch(jalurGunungProvider(sekarang.id)).where((j) => j.id != jalurSekarang?.id).toList();
 
-    // Gunung lain yang siap dipakai: punya jalur atau petanya sudah diunduh.
-    final gunungLain =
-        ref.watch(daftarGunungProvider).where((g) => g.id != idSekarang && (g.adaDataJalur || g.siapOffline)).toList()
-          ..sort((a, b) {
-            final s =
-                (b.adaDataJalur ? 2 : 0) + (b.siapOffline ? 1 : 0) - (a.adaDataJalur ? 2 : 0) - (a.siapOffline ? 1 : 0);
-            return s != 0 ? s : a.nama.compareTo(b.nama);
-          });
+    final gunungLain = ref.watch(daftarGunungProvider).where((g) => g.id != idSekarang && g.siapOffline).toList()
+      ..sort((a, b) => a.nama.compareTo(b.nama));
 
     Widget judul(String t) => Padding(
       padding: const EdgeInsets.fromLTRB(4, AppSpacing.md, 4, 8),
-      child: Text(t.toUpperCase(), style: AppTypography.labelSm),
+      child: Text(t, style: AppTypography.bodyMd.w(600).c(AppColors.telemetryGray)),
     );
 
     return SafeArea(
@@ -188,11 +182,7 @@ class _GantiPeta extends ConsumerWidget {
                         child: ListTile(
                           enabled: !merekam,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
-                          leading: CircleAvatar(
-                            backgroundColor: warnaKetinggian(g.ketinggian),
-                            child: const Icon(Symbols.landscape, color: AppColors.white, size: 20, fill: 1),
-                          ),
-                          title: Text(g.nama, style: AppTypography.titleMd),
+                          title: Text(g.nama, style: AppTypography.bodyLg.w(600).c(AppColors.ink)),
                           subtitle: Text(
                             [
                               g.adaDataJalur ? '${g.jumlahJalur} jalur' : 'Peta dasar',
@@ -200,7 +190,7 @@ class _GantiPeta extends ConsumerWidget {
                             ].join(' · '),
                             style: AppTypography.bodySm,
                           ),
-                          trailing: const Icon(Symbols.chevron_right),
+                          trailing: const Icon(Symbols.chevron_right, color: AppColors.outline),
                           onTap: () => _bukaGunung(context, g),
                         ),
                       ),

@@ -8,7 +8,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/router/routes.dart';
 import '../../../core/sensors/sensor_services.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/tab_app_bar.dart';
 import '../../jalur/rencana_state.dart';
@@ -122,7 +121,6 @@ class _PetaNavigasiScreenState extends ConsumerState<PetaNavigasiScreen> {
     ref.watch(gunungDiPetaProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.white,
       appBar: TabAppBar(
         title: 'Peta Navigasi',
         onTitleTap: () => showGantiPetaSheet(context),
@@ -143,7 +141,7 @@ class _PetaNavigasiScreenState extends ConsumerState<PetaNavigasiScreen> {
             const BannerJalurPerkiraan(),
             const BannerGunungTanpaJalur(),
             const Padding(
-              padding: EdgeInsets.fromLTRB(AppSpacing.page, 10, AppSpacing.page, 12),
+              padding: EdgeInsets.fromLTRB(AppSpacing.page, 12, AppSpacing.page, 12),
               child: InfoNavigasiBar(),
             ),
             SizedBox(
